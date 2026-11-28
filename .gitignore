@@ -19,3 +19,6 @@ liveSession/mball1 Project/Samples/*
 
 # Generated performer scores. Regenerate with scores/build.py.
 /scores/output/
+
+# Voice render sidecar, kept local.
+/voiceRender/
