@@ -7,7 +7,7 @@ var segStarts = durs.collect { |r| [0] ++ (r + 0.3).normalizeSum.integrate.drop(
 var bandPos = durs.collect { |r| r.mean };
 var phases = 0 ! nvoices;
 var lastNow = 0 ! nvoices;
-var droneNotes = [37,30,33,37,30,33,28,35];
+var droneNotes = [37,30,33,37,30,33,28,35] - 12;
 var quietFor = 0;
 var armed = false;
 var lastTick;
@@ -20,6 +20,31 @@ m.gyroFilteredAttack = 0.3;
 m.gyroFilteredDecay = 0.3;
 
 //------------------------------------------------------------
+
+SynthDef(\gendyDroneOld, { |out = 0, amp = 0.0, gate = 1,
+	freq = 45, detune = 0.12, ampdist = 1, durdist = 0,
+	adparam = 0.001, ddparam = 1, ampscale = 0, durscale = 0.0,
+	atk = 2.0, rel = 6.0, glide = 0.6,
+	cutoff = 6000, roomsize = 1, revtime = 0.3, revmix = 0.35,
+	shelfFreq = 250, shelfDb = -2|
+
+	var env = EnvGen.kr(Env.asr(atk, 1, rel), gate, doneAction: Done.freeSelf);
+	var f   = freq.lag(glide);
+	var det = detune.lag(glide);
+
+	var dry = Splay.ar({
+		Gendy1.ar(ampdist, durdist, adparam, ddparam,
+			f, f + (f * det), ampscale, durscale, mul: 1)
+	} ! nvoices).softclip * 3;
+
+	var wet = GVerb.ar(dry.sum * 0.5, roomsize, revtime);
+	var sig = (dry * (1 - revmix)) + (wet * revmix);
+
+	sig = LPF.ar(sig, cutoff.clip(120, 18000).lag(glide));
+	sig = BLowShelf.ar(sig, shelfFreq, db: shelfDb);
+
+	Out.ar(out, (sig * env * amp.lagud(glide,1.5)).softclip);
+}).add;
 
 SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	freq = 60, detune = 0.07, ampdist = 1, durdist = 0.9,
@@ -125,7 +150,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 		).play;
 	};
 
-	synth = Synth(\gendyDrone, [\gate, 1, \amp, 0, \freq, droneNotes[0].midicps]);
+	synth = Synth(\gendyDroneOld, [\gate, 1, \amp, 0, \freq, droneNotes[0].midicps]);
 	m.com.bgColor = Color.white;
 };
 
@@ -141,15 +166,15 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
  	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	
-	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -50, -25, -2);
+	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -50, -15, -2);
 	var freq   = (d.sensors.gyroEvent.y / pi.half).linexp(-1.0, 1.0, 40, 90);
 	var detune = m.rrateMassFiltered.lincurve(0.0, 1.2, 0.10, 0.45, -1);
 	var cutoff = m.accelMassFiltered.linexp(0.0, 2.0 * sens, 700, 9000);
 	
 	var durscale = m.accelMassFiltered.lincurve(0.0, 2.0 * sens, 0.1, 1, -9);
 	var harmIndex = m.gyroYFiltered.linlin(-1.0, 1.0, 0, 5);
-	var quietThresh = 0.02;
-	var quietSecs = 0.75;
+	var quietThresh = 0.01;
+	var quietSecs = 0.35;
 	var now = Main.elapsedTime;
 
 	quietFor = if(m.accelMassFiltered > quietThresh, { armed = true; 0 }, { quietFor + (now - (lastTick ? now)) });

@@ -140,12 +140,12 @@ SynthDef(\drumkit3, {|bufnum=0, out, amp=0.5, rate=1, start=0, pan=0, freq=440,
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	// var ud = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,1,4,1).round;
 	var ud = m.accelMassFiltered.lincurve(0, 2.5 * sens,0,3,3).round;
-	var amp = m.accelMassFiltered.lincurve(0, 2.5 * sens,0,0.4,1);
+	var amp = m.accelMassFiltered.lincurve(0, 2.5 * sens,0.2,0.8,2);
 	var rate = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,1,-1,-1).floor;
 	var time = TempoClock.beats;
 
 	Pdef(m.ptn).set(\divIdx, ud.asInteger.clip(0, divs.size - 1));
-	Pdef(m.ptn).set(\amp, 0.2 * vol);
+	Pdef(m.ptn).set(\amp, amp * vol);
 	Pdef(m.ptn).set(\rate, 2.pow(rate));
 
 	if(m.accelMassFiltered > (0.1 * sens),{

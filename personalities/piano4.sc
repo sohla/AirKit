@@ -26,8 +26,8 @@ var folder = PathName("~/Downloads/cotf_samples/chronicPiano");
 // ];
 
 // The set changes once a gesture has finished: energy above quietThresh, then below it for quietSecs.
-var quietThresh = 0.02;
-var quietSecs = 0.75;
+var quietThresh = 0.015;
+var quietSecs = 0.5;
 
 var setIdx = 0;
 var step = 0;

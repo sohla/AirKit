@@ -196,8 +196,8 @@ SynthDef(\bambooComplex, {
 	var amp = m.accelMassFiltered.linexp(0, 2 * sens,0.08,1);
 	var noteIndex = m.accelMassFiltered.linlin(0, 2 * sens,0.0001,notes.size).floor;
 	var space = m.accelMassFiltered.lincurve(0, 0.9 * sens,0.7,0.08,-1);
-	var quietThresh = 0.02;
-	var quietSecs = 0.75;
+	var quietThresh = 0.015;
+	var quietSecs = 0.35;
 	var now = Main.elapsedTime;
 
 	quietFor = if(m.accelMassFiltered > quietThresh, { armed = true; 0 }, { quietFor + (now - (lastNow ? now)) });
@@ -214,7 +214,7 @@ SynthDef(\bambooComplex, {
 				\freq, (2 + notes[noteIndex] + currentRoot).midicps,
 				\gate, 1,
 				\att, 0.03,
-				\amp, 0.2 * amp * vol,
+				\amp, 0.15 * amp * vol,
 				\pan, rrand(-0.9, 0.9),
 				\strikePos, 1.0.rand, // Position of strike (affects resonance)
 				\resonance, 0.06, // Amount of resonant body sound

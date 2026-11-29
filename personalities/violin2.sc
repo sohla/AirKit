@@ -203,10 +203,10 @@ SynthDef(\pullstretchMonoQ, {|out, amp = 1, buffer = 0, envbuf = -1, pch = 1.0, 
 
 	if(amp < 0.01, {amp = 0});
 
-	synth.set(\rate, (5.neg).midiratio);
+	synth.set(\rate, (10.3.neg).midiratio);
 	synth.set(\speed, speed);
 	synth.set(\splay, splay);
-	synth.set(\amp, amp * 3 * vol);
+	synth.set(\amp, amp * 4 * vol);
 	synth.set(\pan, pan);
 };
 //------------------------------------------------------------

@@ -150,14 +150,19 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var idx = m.accelMassFiltered.lincurve(0, 7.5 * sens, 0, divs.size - 1, -2).round.asInteger.clip(0, divs.size - 1);
 	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -35, -5, -1);
-	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 6, 9, 1).asInteger;
+	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 6, 10, 1).asInteger;
 
-	var ffreq = m.accelMassFiltered.lincurve(0, 2.0 * sens, 200, 1200, -2);
+	var ffreq = m.accelMassFiltered.lincurve(0, 2.0 * sens, 200, 700, -2);
+	var ffreq2 = ((d.sensors.gyroEvent.y / pi).fold(-0.5, 0.5) * 2).lincurve(0.0, 1.0, 1, 14, 1);
+
 	var rel = m.accelMassFiltered.lincurve(0, 2.5 * sens, 3.1,0.1, 1);
 	var droneAmp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -32, -10, -1);
 	var droneFfreq = m.accelMassFiltered.lincurve(0, 1.0 * sens, 500, 3000, 2);
 	var orbitSize = 800;
 	var orbitSpeed = 0.1;
+
+	// (octave.reciprocal * 6).postln;
+	amp = amp * (octave.reciprocal * 6);
 
 	if(amp < 33.neg, { amp = 110.neg });
 	amp = amp - (idx * 3);
@@ -167,7 +172,7 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\octave, octave);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
-	Pdef(m.ptn).set(\ffreq, ffreq);
+	Pdef(m.ptn).set(\ffreq, ffreq * ffreq2);
 	Pdef(m.ptn).set(\attack, 0.0003);
 	Pdef(m.ptn).set(\release, rel);
 	Pdef(m.ptn).set(\orbitSize, orbitSize);
@@ -212,5 +217,6 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	// [m.accelMassFiltered.lincurve(0, 1.0, 500, 3000, 2) / 3000];//droneFfreq
 	// [m.accelMassFiltered.lincurve(0, 2.0, -32, -10, -1).dbamp];//droneAmp
 
-	[m.accelMass, m.accelMassFiltered];
+	// [m.accelMass, m.accelMassFiltered];
+	[((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2)];
 };

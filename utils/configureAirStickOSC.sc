@@ -2,11 +2,11 @@
 NetAddr.localAddr
 
 // configure to send
-b = NetAddr.new("192.168.50.45", 8888);
+b = NetAddr.new("192.168.50.240", 8888);
 
 
 // set LED
-b.sendMsg("/Config/SetLED",0,135,135,1);
+b.sendMsg("/Config/SetLED",6,1,0,255);
 
 // set ID / OSC path
 b.sendMsg("/Config/SetID","9");
@@ -40,3 +40,5 @@ o.free;
 o = OSCFunc({ arg msg, time, addr, recvPort; [msg, time, addr, recvPort].postln; }, '/1/AnalogIn');
 o.free;
 Color
+
+//119.40476190476, 70.185567283418, 0.0012073103868526

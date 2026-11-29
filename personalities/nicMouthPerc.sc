@@ -75,9 +75,9 @@ SynthDef(\nicMouthPerc, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, st
 SynthDef(\nicMouthPercPlate, { |in = 0, out = 0, predelay = 0.01, room = 0.2, damp = 0.3, lowcut = 30, hicut = 900, amp = 1, gate = 1|
 	var env = EnvGen.kr(Env.asr(0.01, 1, 0.5), gate, doneAction: 2);
 	var wet = DelayN.ar(In.ar(in, 2), 0.2, predelay);
-	wet = 4.collect({ |i| AllpassN.ar(_, 0.05, [0.0047, 0.0053] * (i + 1) * 1.3, 0.08) }).inject(wet, { |sig, ap| ap.(sig) });
+	wet = 4.collect({ |i| AllpassN.ar(_, 0.05, [0.0007, 0.0003] * (i + 1) * 1.3, 0.08) }).inject(wet, { |sig, ap| ap.(sig) });
 	wet = FreeVerb2.ar(wet[0], wet[1], 1, room, damp);
-	wet = LPF.ar(HPF.ar(wet, lowcut), hicut);
+	wet = LPF.ar(HPF.ar(wet, lowcut), hicut) + In.ar(in, 2);
 	Out.ar(out, wet * env * amp);
 }).add;
 
@@ -118,7 +118,7 @@ SynthDef(\nicMouthPercPlate, { |in = 0, out = 0, predelay = 0.01, room = 0.2, da
 
 	group = Group.new;
 	fxBus = Bus.audio(s, 2);
-	plate = Synth.tail(group, \nicMouthPercPlate, [\in, fxBus, \out, 0, \predelay, 0.004, \room, 0.9, \damp, 0.4]);
+	plate = Synth.tail(group, \nicMouthPercPlate, [\in, fxBus, \out, 0, \predelay, 0.001, \room, 0.2, \damp, 0.1]);
 
 	samplesLib = folder.entries.select({ |p| p.extension == "wav" and: { solo.isNil or: { p.fileNameWithoutExtension.asSymbol == solo } } }).collect({ |path|
 		var stem = path.fileNameWithoutExtension;

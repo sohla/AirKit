@@ -20,7 +20,7 @@ m.gyroFilteredDecay = 0.7;
 
 SynthDef(\bambooComplex, {
     arg out=0, freq=440, pan=0, amp=0.1,
-        att=0.001, rel=3.0,
+        att=0.001, rel=1.5,
         strikePos=0.1, // Position of strike (affects resonance)
         resonance=0.9, // Amount of resonant body sound
         bambooMoisture=0.1, // Affects damping and resonance
@@ -186,7 +186,7 @@ SynthDef(\bambooComplex, {
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var move = m.accelMassFiltered.linlin(0, 2 * sens,0,1);
 	var att = m.accelMassFiltered.lincurve(0, 2 * sens,0.1,0.001,-8);
-	var amp = m.accelMassFiltered.linexp(0, 2 * sens,0.08,1);
+	var amp = m.accelMassFiltered.linexp(0, 2 * sens,0.04,1);
 	var noteIndex = m.accelMassFiltered.linlin(0, 2 * sens,0.0001,notes.size).floor;
 	var space = m.accelMassFiltered.lincurve(0, 0.6 * sens,0.3,0.05,-1);
 	if(noteIndex>=notes.size,{noteIndex=notes.size-1});
@@ -202,7 +202,7 @@ SynthDef(\bambooComplex, {
 				\freq, (2 + notes[noteIndex] + currentRoot).midicps,
 				\gate, 1,
 				\att, 0.03,
-				\amp, 0.2 * amp * vol,
+				\amp, 0.15 * amp * vol,
 				\pan, rrand(-0.9, 0.9),
 				\strikePos, 1.0.rand, // Position of strike (affects resonance)
 				\resonance, 0.06, // Amount of resonant body sound
