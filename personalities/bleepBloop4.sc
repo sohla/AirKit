@@ -129,7 +129,7 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 			\group, group,
 			\div,  Pswitch(divs.collect({ |n| Pn(n, n) }), Pkey(\divIdx)),
 			\dur,  Pkey(\div).reciprocal * bar,
-			\midinote, Pfunc({ |e| notes.choose + (e[\root] ? 0) }),
+			\midinote, Pfunc({ |e| notes.choose + (e[\root] ? 0) + (((e[\octave] ? 5) - 5) * 12) }),
 			\sustain, Pwrand([0.04, 0.08, 0.2], [0.5, 0.35, 0.15], inf),
 			\bend, Pwrand([0, 2, -2, -1], [0.55, 0.15, 0.2, 0.1], inf),
 			\bendTime, Pwhite(0.02, 0.08),
@@ -145,7 +145,7 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 			\col, Pseries(0, 1, inf) % cols,
 			\sx, Pfunc({ |e| ((e[\col] + 0.5) / cols * 1.8) - 0.9 }),
 			\ex, Pkey(\sx),
-			\sy, Pfunc({ |e| (e[\midinote] - (e[\root] ? 0)).linlin(notes.first, notes.last, -0.7, 0.7) }),
+			\sy, Pfunc({ |e| (e[\midinote] - (e[\root] ? 0) - (((e[\octave] ? 5) - 5) * 12)).linlin(notes.first, notes.last, -0.7, 0.7) }),
 			\ey, Pfunc({ |e| e[\sy] - (e[\bend] / 48) }),
 			\startSize, Pfunc({ |e| e[\sustain] * 250 }),
 			\endSize, Pfunc({ |e| e[\startSize] * 0.6 }),
@@ -225,7 +225,7 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 			\step, Pswitch(dulcDivs.collect({ |n| Pseries(0, 1, n) }),      Pkey(\divIdx)),
 			\note, Pswitch(dulcDivs.collect({ |n| Plazy({ Pseq(pools.wrapAt(m.com.scaleIdx ? 0).keep(n), 1) }) }), Pkey(\divIdx)),
 			// \root, 0,//Pseq([0, 2,-2,0].stutter(24), inf),
-			\octave, Pseq([4,3,2].stutter(2), inf),
+			// \octave, Pseq([4,3,2].stutter(2), inf),
 			\dur,  Pkey(\div).reciprocal * beat,
 			\legato, 0.8,
 			\attack, 0.4,
@@ -263,7 +263,7 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 			\out, dulcBus,
 			\type, pianoEventTypeName,
 			\slide, 3,
-			\scales, [0
+			\scales, [[-1]
 				// [0,-2,-3,-5,-7] - 3,
 				// [-5,-6,-8,-10] + 5,
 				// [0,-2,-3,-5] + 2,
@@ -377,33 +377,38 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 0.5, 1);
 	var tilt = (d.sensors.gyroEvent.y / pi.half);
-	var amp = m.accelMassFiltered.lincurve(0, 1.4 * sens, -30, -10, -1);
-	var idx = m.accelMassFiltered.lincurve(0, 8.5 * sens, 0, divs.size - 1, 3).round.asInteger.clip(0, divs.size - 1);
+	var amp = m.accelMassFiltered.lincurve(0, 1.4 * sens, -30, -6, -1);
+	var idx = m.accelMassFiltered.lincurve(0, 7.5 * sens, 0, divs.size - 1, 2).round.asInteger.clip(0, divs.size - 1);
 	var fmIndex = m.rrateMassFiltered.lincurve(0, 1.2, 0, 1, 2);
 	var cutoff = tilt.linexp(-1.0, 1.0, 900, 12000);
 	var wave = tilt.linlin(-0.5, 0.8, 0, 0.1);
 	var pw = tilt.linlin(-1.0, 1.0, 0.1, 0.1);
+	var oct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 4, 7).round.asInteger;
+
 
 	var dulcIdx = m.accelMassFiltered.lincurve(0, 2.0 * sens, 0, dulcDivs.size - 1, -1).round.asInteger.clip(0, dulcDivs.size - 1);
 	var dulcAmp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -30, -10, -2);
 	var subamp = m.accelMassFiltered.lincurve(0, 2.5 * sens, -20, -4, -2);
 	var pianoAmp = m.accelMassFiltered.lincurve(0, 0.2 * sens, -34, -6, -1);
 	var pianoDur = m.accelMassFiltered.lincurve(0, 2.0 * sens, 0.2, 0.025, -1);
-	var pianoOct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 3, 6).round.asInteger;
+	var pianoOct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 2, 5).round.asInteger;
 	var pianoTilt = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 0, 1);
 	var attack = m.accelMassFiltered.lincurve(0, 2.0 * sens, 0.2, 0.02, -3);
+
+	amp = (amp.dbamp * (oct.reciprocal * 4)).ampdb;
 
 	if(amp < 25.neg, { amp = 110.neg });
 	if(dulcAmp < 25.neg, { dulcAmp = 140.neg});
 	if(pianoAmp < 29.neg, { pianoAmp = 120.neg});
 
 	Pdef(m.ptn).set(\viewID, d.port);
-	Pdef(m.ptn).set(\amp, amp.dbamp * vol * 0.4);
+	Pdef(m.ptn).set(\amp, amp.dbamp * vol * 0.3);
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\root, m.com.root ? 0);
 	Pdef(m.ptn).set(\fmIndex, fmIndex);
 	Pdef(m.ptn).set(\cutoff, cutoff);
 	Pdef(m.ptn).set(\wave, wave);
+	Pdef(m.ptn).set(\octave, oct);
 	Pdef(m.ptn).set(\pw, pw);
 
 	Pdef(dulcPtn).set(\viewID, d.port);
@@ -413,7 +418,7 @@ SynthDef(\bleepBloop4DulcimerVerb, {|in=0, out=0, mix=0.2, room=1.12, damp=0.2, 
 	Pdef(dulcPtn).set(\root, m.com.root ? 0);
 
 	Pdef(pianoPtn).set(\viewID, d.port);
-	Pdef(pianoPtn).set(\amp, pianoAmp.dbamp * vol * 0.25);
+	Pdef(pianoPtn).set(\amp, pianoAmp.dbamp * vol * 0.04);
 	Pdef(pianoPtn).set(\dur, pianoDur);
 	Pdef(pianoPtn).set(\attack, attack);
 

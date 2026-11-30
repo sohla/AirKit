@@ -5,7 +5,7 @@ var drone;
 var droneNote = 24;
 
 var divs = [1,2,4] * 2;
-var pool = [0] - 1 - 12; 
+var pool = [0,0,0,0,7,7,14] - 1 - 12; 
 
 var roots = [0,4,-4];
 var currentRoot = roots[0];
@@ -23,7 +23,7 @@ m.gyroFilteredDecay = 0.7;
 SynthDef(\heheyspacelineVoice, {|out=0, freq=440, amp=0.2, pan=0,
     attack=0.005, release=0.4, ffreq=3000|
 	var env = EnvGen.kr(Env.perc(attack, release), doneAction: 2);
-	var sig = Pulse.ar(freq, 0.3, 0.2) + SinOsc.ar(freq / 2, 0, 1.4);
+	var sig = Pulse.ar(freq, 0.3, 0.2) + SinOsc.ar(freq / 2, 0 , 1.4);
 	sig = RLPF.ar(sig, ffreq.clip(80, 12000), 0.4);
 	Out.ar(out, Pan2.ar(sig, pan, amp * env));
 }).add;
@@ -108,7 +108,7 @@ SynthDef(\heheyspacelineDrone, {|out=0, freq=110, amp=0.05, pan=0,
 			\step, Pswitch(divs.collect({ |n| Pseries(0, 1, n) }),      Pkey(\divIdx)),
 			\note, Pswitch(divs.collect({ |n| Pseq(pool.keep(n), 1) }), Pkey(\divIdx)),
 			// \root, Pseq([0,3,-2,1].stutter(32), inf),
-			\octave, Prand([4,5,6], inf),
+			\octave, Pfunc({ |e| e[\octave] ? 5 }),
 			\dur,  Pkey(\div).reciprocal * 0.8,
 			\pan, Pwhite(-0.2, 0.2),
 
@@ -156,12 +156,14 @@ SynthDef(\heheyspacelineDrone, {|out=0, freq=110, amp=0.05, pan=0,
 
 //------------------------------------------------------------
 ~onEvent = {|e|
+	var droneGlide = 0.2;
 
 	m.com.root = e.root;
 	m.com.dur = e.dur;
 
+	// droneNote = (e[\note] ? 0) + (e[\root] ? 0) + (((e[\octave] ? 5) - 5) * 12) + (12 * 2) + 24;
 	droneNote = (e[\note] ? 0) + (e[\root] ? 0) + (12 * 2) + 36;
-	if (drone.notNil) { drone.set(\freq, droneNote.midicps) };
+	if (drone.notNil) { drone.set(\freq, droneNote.midicps, \lag, droneGlide) };
 };
 
 //------------------------------------------------------------
@@ -170,12 +172,14 @@ SynthDef(\heheyspacelineDrone, {|out=0, freq=110, amp=0.05, pan=0,
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var idx = m.accelMassFiltered.lincurve(0, 10 * sens, 0, divs.size - 1, 6)
 		.round.asInteger.clip(0, divs.size - 1);
-	var amp = m.accelMassFiltered.lincurve(0, 1.0 * sens, -40, -12, -1);
-	var ffreq = m.accelMassFiltered.lincurve(0, 1.0 * sens, 700, 12000, 2);
+	var amp = m.accelMassFiltered.lincurve(0, 1.0 * sens, -40, -19, -1);
+	// var ffreq = m.accelMassFiltered.lincurve(0, 1.0 * sens, 700, 12000, 2);
+	var ffreq = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linexp(-1, 1, 50, 8000);
 	var rel = m.accelMassFiltered.lincurve(0, 1.0 * sens, 0.1, 1.2, 2);
+	var oct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 3, 8).round.asInteger;
 
 	var droneAmp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -32, -20, -1);
-	var droneFfreq = m.accelMassFiltered.lincurve(0, 1.0 * sens, 500, 3000, 2);
+	var droneFfreq = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linexp(-1, 1, 50, 8100);
 	var quietThresh = 0.03;
 	var quietSecs = 0.15;
 	var now = Main.elapsedTime;
@@ -184,8 +188,9 @@ SynthDef(\heheyspacelineDrone, {|out=0, freq=110, amp=0.05, pan=0,
 	lastNow = now;
 	if(armed and: { quietFor >= quietSecs }, { roots = roots.rotate(-1); currentRoot = roots[0]; armed = false });
 
+	amp = (amp.dbamp * (oct.reciprocal * 4)).ampdb;
 	if(droneAmp < 30.neg, { droneAmp = 90.neg });
-	if(amp < 39.neg, { amp = 100.neg });
+	if(amp < 33.neg, { amp = 100.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);
@@ -194,10 +199,11 @@ SynthDef(\heheyspacelineDrone, {|out=0, freq=110, amp=0.05, pan=0,
 	Pdef(m.ptn).set(\attack, 0.0003);
 	Pdef(m.ptn).set(\release, rel);
 	Pdef(m.ptn).set(\root, currentRoot);
+	Pdef(m.ptn).set(\octave, oct);
 
 	if (drone.notNil) {
 		drone.set(
-			\amp, droneAmp.dbamp * vol * 0.2,
+			\amp, droneAmp.dbamp * vol * 0.3,
 			\ffreq, droneFfreq
 		);
 	};

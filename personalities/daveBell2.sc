@@ -119,7 +119,7 @@ SynthDef(\daveBell2Verb, {
 				\tone, Pseq(melody, inf),
 				\beat, Pseq(beats, inf),
 				\dur, Pkey(\beat) * Pkey(\pulse),
-				\root, Pseq([0,3,-3].stutter(40), inf), //0 
+				// \root, Pseq([0,3,-3].stutter(40), inf), //0 
 				\midinote, Pkey(\tone) + baseNote + Pkey(\root) + Pfunc({ |e| (e[\oct] ? 0) * 12 }),
 				\octave, 4,
 				\legato, 0.9,
