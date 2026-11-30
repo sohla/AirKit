@@ -92,7 +92,7 @@ SynthDef(\celesteVoice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
 			\group, group,
 			\type, eventTypeName,
 
-			\dur, Pseq([0.5, Rest(0.5), 0.25, 0.25, 0.5, Rest(0.25), 0.75, 0.25, Rest(0.5), 0.5, 0.25] * 0.5, inf),
+			\dur, Pseq([0.5, Rest(0.5), 0.25, 0.25, 0.5, Rest(0.25), 0.75, 0.25, Rest(0.5), 0.5, 0.25] * 0.3, inf),
 			\note, Pseq([0, 2, 4, 7, 9] - 1, inf),
 			// \octave, Pseq([6, 6, 7, 6, 5, 6, 7], inf),
 			// \root, Pseq([0,5,-2,1].stutter(64), inf),
@@ -174,9 +174,10 @@ SynthDef(\celesteVoice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
 ~next = {|d|
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-	var amp = m.accelMassFiltered.lincurve(0, 2.4 * sens, -40, -7 -1);
+	var amp = m.accelMassFiltered.lincurve(0, 2.4 * sens, -40, -15 -1);
 	var release = m.accelMassFiltered.lincurve(0, 2.4 * sens, 2.6, 0.5, 1);
-	var oct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 4, 7).round.asInteger;
+	var oct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 5, 7).round.asInteger;
+	var dur = m.accelMassFiltered.lincurve(0, 2.0 * sens, 1, 0.2, -3);
 
 	if(amp < 39.neg, { amp = 90.neg });
 
@@ -185,6 +186,7 @@ SynthDef(\celesteVoice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
 	Pdef(m.ptn).set(\release, release);
 	// Pdef(m.ptn).set(\root, m.com.root ? 0);
 	Pdef(m.ptn).set(\octave, oct);
+	// Pdef(m.ptn).set(\dur, dur);
 
 	if(m.accelMassFiltered > 0.03, {
 		if(Pdef(m.ptn).isPlaying.not, {

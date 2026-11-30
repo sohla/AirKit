@@ -2,7 +2,7 @@ var m = ~model;
 var bi = [5,14].choose;
 var dur = 0.085;
 var beat = dur * 8;
-var divs = [2,2,3,4];
+var divs = [2,2,4];
 var limit = 0;
 var beatType = (\customBeatEvent_ ++ m.ptn).asSymbol;
 var marimbaLib;

@@ -11,8 +11,9 @@ var beat = 2;
 
 var bassLine = [0, 7, 12];
 
-var divs = [3, 6];
-var run = [0,7,14];
+var divs = [2,4,8,16];
+// var run = [0,7,14];
+var run = [0,2,5,7,10,14];
 
 var interval = 12;
 var transpose = 2;
@@ -231,7 +232,7 @@ SynthDef(\miniMarimbaPad, { |out = 0, freq = 130, amp = 0, gate = 1,
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, -2);
 	var e = m.accelMassFiltered;
 
-	var idx = e.lincurve(0, 1.5 * sens, 0, divs.size - 1, 1).round.asInteger.clip(0, divs.size - 1);
+	var idx = e.lincurve(0, 2.0 * sens, 0, divs.size - 1, 1).round.asInteger.clip(0, divs.size - 1);
 	var bassAmp = e.lincurve(0.0, 1.0 * sens, -40, -8, -2);
 	var runAmp = e.lincurve(0.2 * sens, 2.0 * sens, -30, -4, -2);
 	var padAmp = e.lincurve(0.0, 1.5 * sens, -60, -14, -2);

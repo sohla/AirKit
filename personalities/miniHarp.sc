@@ -5,7 +5,7 @@ var eventTypeName = (\customEvent_ ++ m.ptn).asSymbol;
 var folder = PathName("~/Downloads/openLabSamples/harp");
 
 var beat = 0.8;
-var divs = [1, 2, 4,4,4,4,8];
+var divs = [2, 4,4,4,4,8];
 var notes = [2,4,0,-1,-3,7,11].stutter(4);
 
 //------------------------------------------------------------
@@ -139,7 +139,7 @@ SynthDef(\stereoSampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, freq=
 			// \root, 0,
 			\pick, Pfunc({ |e| if(e[\step] == 0, { 0 }, { (e[\pal] ? 1).rand }) }),
 			\note, Pfunc({ |e| notes[e[\pick].clip(0, notes.size - 1)] }),
-			\octave, Pfunc({ |e| if(e[\step] == 0, { 5 }, { [6,7].choose }) }),
+			// \octave, Pfunc({ |e| if(e[\step] == 0, { 5 }, { [6,7].choose }) }),
 
 			\release, Pkey(\dur) * 6.5,
 			\lowpassResonance, 0.1,
@@ -225,18 +225,19 @@ SynthDef(\stereoSampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, freq=
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, -2);
 	var e = m.accelMassFiltered;	
-	var idx = e.lincurve(0, 2.0 * sens, 0, divs.size - 1, 1).round.asInteger.clip(0, divs.size - 1);
+	var idx = e.lincurve(0, 9.0 * sens, 0, divs.size - 1, 2).asInteger.clip(0, divs.size - 1);
 	var pal = e.lincurve(0, 2.0 * sens, 1, notes.size, 1).round.asInteger.clip(1, notes.size);
-	var amp = e.lincurve(0.0, 2.0 * sens, -50, -3, -2);
+	var amp = e.lincurve(0.0, 2.0 * sens, -60, -10, -2);
 	var roll = (d.sensors.gyroEvent.x / pi).fold(-0.5, 0.5).linlin(-0.5, 0.5, 0.75, 1.25);
 	var cut = m.rrateMassFiltered.linexp(0.0, 2.0 * sens, 900, 12000);
 	var ring = (d.sensors.gyroEvent.y / pi.half).lincurve(-1.0, 1.0, 0.05, 0.9, 2);
-
-	if(amp < 49.neg, { amp = 120.neg });
+	var oct = ((d.sensors.gyroEvent.y / pi).fold(-0.5,0.5) * 2.0).linlin(-1, 1, 4, 8).round.asInteger;
+	if(amp < 59.neg, { amp = 120.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\pal, pal);
+	Pdef(m.ptn).set(\octave, oct);
 	// Pdef(m.ptn).set(\roll, roll);
 	Pdef(m.ptn).set(\gestAmp, amp.dbamp * vol);
 	Pdef(m.ptn).set(\lowpassCutoff, cut);

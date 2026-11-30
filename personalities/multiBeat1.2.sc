@@ -149,7 +149,7 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var idx = m.accelMassFiltered.lincurve(0, 7.5 * sens, 0, divs.size - 1, -2).round.asInteger.clip(0, divs.size - 1);
-	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -35, -5, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -45, -5, -1);
 	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 6, 10, 1).asInteger;
 
 	var ffreq = m.accelMassFiltered.lincurve(0, 2.0 * sens, 200, 700, -2);
@@ -164,8 +164,8 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	// (octave.reciprocal * 6).postln;
 	amp = amp * (octave.reciprocal * 6);
 
-	if(amp < 33.neg, { amp = 110.neg });
 	amp = amp - (idx * 3);
+	if(amp < 35.neg, { amp = 110.neg });
 	if(droneAmp < 30.neg, { droneAmp = 120.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
