@@ -151,7 +151,7 @@ SynthDef(\hover1, { |out = 0, bufnum = 0, amp = 0, rate = 1, t_trig = 0, gate = 
 ~next = { |d|
 
 	var drive = m.accelMassFiltered;
-	var amp = drive.lincurve(0, 0.6, 0, 1, 2);
+	var amp = drive.lincurve(0, 0.6, 0, 0.5, 2);
 	var rate = drive.linlin(0, 0.6, 1, 1.22);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 
