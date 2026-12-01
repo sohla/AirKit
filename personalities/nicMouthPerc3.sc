@@ -78,7 +78,7 @@ SynthDef(\nicMouthPerc3, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, s
 }).add;
 
 SynthDef(\nicMouthPerc3Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1, start=0, pan=0,
-    attack=0.002, sustain=0.2, release=1.2, freq=440, fromFreq=440, slide=0.1, subamp = 0.2|
+    attack=0.002, sustain=0.2, release=1.2, freq=440, fromFreq=440, slide=0.1, subamp = 0.3|
 	var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);
 	var glideRate = XLine.kr(fromRate, rate, slide);
 	var glideFreq = XLine.kr(fromFreq, freq, slide);

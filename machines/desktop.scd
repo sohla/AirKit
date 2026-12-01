@@ -15,22 +15,22 @@
 
 	// list: "list_BtB_Dev.sc",
 	// list: "list_glenroy.sc",
-	list: "list_yourDNA26.sc",	
+	// list: "list_yourDNA26.sc",	
 	// list: "list_circus26.sc",
 	// list: "list_BtB_Mel.sc",
 
-	// list: [
-	// 	"list_BtB_Nic.sc",
-	// 	"list_BtB_Nic.sc",
-	// 	"list_BtB_Nic.sc",
-	// 	"list_BtB_Nic.sc",
-	// 	"list_BtB_Mel.sc",
-	// 	"list_BtB_Mel.sc",
-	// 	"list_BtB_Mel.sc",
-	// 	"list_BtB_Mel.sc",
-	// 	"list_BtB_Mel.sc",
-	// 	"list_BtB_Nic.sc",
-	// ],
+	list: [
+		"list_BtB_Nic.sc",
+		"list_BtB_Nic.sc",
+		"list_BtB_Nic.sc",
+		"list_BtB_Nic.sc",
+		"list_BtB_Mel.sc",
+		"list_BtB_Mel.sc",
+		"list_BtB_Mel.sc",
+		"list_BtB_Mel.sc",
+		"list_BtB_Mel.sc",
+		"list_BtB_Nic.sc",
+	],
 
 	secs: 0.01,
 	latency: 0.03,
@@ -42,7 +42,7 @@
 
 	border: true,
 	fullScreen: false,
-	plotter: false,
+	plotter: true,
 	bgColor: Color.white,
 	screenProbe: \osx,
 

@@ -7,10 +7,12 @@ var segStarts = durs.collect { |r| [0] ++ (r + 0.3).normalizeSum.integrate.drop(
 var bandPos = durs.collect { |r| r.mean };
 var phases = 0 ! nvoices;
 var lastNow = 0 ! nvoices;
-var droneNotes = [37,30,33,37,30,33,28,35] - 12;
+var droneNotes = [37,30,33,37,30,33,28,35] ;
 var quietFor = 0;
 var armed = false;
 var lastTick;
+var heardAmp = 0;
+var pending = false;
 
 m.accelMassFilteredAttack = 0.1;
 m.accelMassFilteredDecay = 0.1;
@@ -26,7 +28,7 @@ SynthDef(\gendyDroneOld, { |out = 0, amp = 0.0, gate = 1,
 	adparam = 0.001, ddparam = 1, ampscale = 0, durscale = 0.0,
 	atk = 2.0, rel = 6.0, glide = 0.6,
 	cutoff = 6000, roomsize = 1, revtime = 0.3, revmix = 0.35,
-	shelfFreq = 250, shelfDb = -2|
+	shelfFreq = 250, shelfDb = -2, ampLagUp = 0.6, ampLagDown = 3.5|
 
 	var env = EnvGen.kr(Env.asr(atk, 1, rel), gate, doneAction: Done.freeSelf);
 	var f   = freq.lag(glide);
@@ -43,7 +45,7 @@ SynthDef(\gendyDroneOld, { |out = 0, amp = 0.0, gate = 1,
 	sig = LPF.ar(sig, cutoff.clip(120, 18000).lag(glide));
 	sig = BLowShelf.ar(sig, shelfFreq, db: shelfDb);
 
-	Out.ar(out, (sig * env * amp.lagud(glide,1.5)).softclip);
+	Out.ar(out, (sig * env * amp.lagud(ampLagUp, ampLagDown)).softclip);
 }).add;
 
 SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
@@ -72,7 +74,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	sig = BLowShelf.ar(sig, shelfFreq, db: shelfDb);
 	sig = Resonz.ar(sig, f * harmonic, (bwHz.lag(glide) / (f * harmonic)).clip(0.01, 1), 12, sig) ;
 
-	Out.ar(out, (sig * env * amp.lag(glide)).softclip);
+	Out.ar(out, (sig * env * amp.lagud(glide)).softclip);
 }).add;
 
 //------------------------------------------------------------
@@ -166,7 +168,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
  	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	
-	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -50, -15, -2);
+	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -110, -15, -2);
 	var freq   = (d.sensors.gyroEvent.y / pi.half).linexp(-1.0, 1.0, 40, 90);
 	var detune = m.rrateMassFiltered.lincurve(0.0, 1.2, 0.10, 0.45, -1);
 	var cutoff = m.accelMassFiltered.linexp(0.0, 2.0 * sens, 700, 9000);
@@ -174,15 +176,21 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	var durscale = m.accelMassFiltered.lincurve(0.0, 2.0 * sens, 0.1, 1, -9);
 	var harmIndex = m.gyroYFiltered.linlin(-1.0, 1.0, 0, 5);
 	var quietThresh = 0.01;
-	var quietSecs = 0.35;
+	var quietSecs = 0.15;
+	var changeDb = -95;
+	var ampLagUp = 0.6;
+	var ampLagDown = 3.5;
 	var now = Main.elapsedTime;
+	var dt = now - (lastTick ? now);
 
-	quietFor = if(m.accelMassFiltered > quietThresh, { armed = true; 0 }, { quietFor + (now - (lastTick ? now)) });
+	heardAmp = amp.dbamp + ((heardAmp - amp.dbamp) * exp(log(0.001) * dt / if(amp.dbamp > heardAmp, ampLagUp, ampLagDown)));
+	quietFor = if(m.accelMassFiltered > quietThresh, { armed = true; 0 }, { quietFor + dt });
 	lastTick = now;
-	if(armed and: { quietFor >= quietSecs }, { droneNotes = droneNotes.rotate(-1); synth !? { |x| x.set(\freq, droneNotes[0].midicps) }; armed = false });
+	if(armed and: { quietFor >= quietSecs }, { pending = true; armed = false });
+	if(pending and: { (heardAmp.ampdb < changeDb) or: { m.accelMassFiltered > quietThresh } }, { droneNotes = droneNotes.rotate(-1); synth !? { |x| x.set(\freq, droneNotes[0].midicps) }; pending = false });
 	
 	synth !? { |x|
-		x.set(\amp, amp.dbamp * vol);
+		x.set(\amp, amp.dbamp * vol * 0.5, \ampLagUp, ampLagUp, \ampLagDown, ampLagDown);
 		x.set(\durscale, durscale);
 		// x.set(\freq, freq * 0.midiratio);
 		x.set(\detune, detune);
@@ -204,6 +212,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	// Acceleration
 	// [d.sensors.accelEvent.x, d.sensors.accelEvent.y, d.sensors.accelEvent.z] * 0.1;
 	[m.accelMass, m.accelMassFiltered];
+	// [heardAmp.ampdb.linlin(-110, -15, 0, 1)];//heard amp
 	// [d.sensors.accelEvent.x.abs * d.sensors.accelEvent.y.abs *  m.accelMassFiltered] * 0.5;
 
 	// Rotation

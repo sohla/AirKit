@@ -17,8 +17,8 @@ m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
 
-SynthDef(\bufGrainN, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
-    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200|
+SynthDef(\nicMouth1Grain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
+    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200, pos=0, posLag=0.1, stereoQuadSpread=0.125|
 
 	var lr = rate * BufRateScale.kr(bufnum) * (freq/440.0);
 	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate, doneAction:2);
@@ -35,7 +35,7 @@ SynthDef(\bufGrainN, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=44
         relaxTime:  0.01
     );
 	sig = sig[0] * env * amp.lagud(1.3,1.3);
-    Out.ar(out, sig);
+    Out.ar(out, PanAz.ar(4, sig, pos.lag(posLag) + (stereoQuadSpread * [-1, 1])).sum);
 }).add;
 
 SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
@@ -64,7 +64,7 @@ SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fre
 	postf("loading sample : % \n", path.fileName);
 	buffer = Buffer.read(s, path.fullPath, action:{ |buf|
 		postf("buffer alloc [%] \n", buf);
-		if(dead.not, { synth = Synth(\bufGrainN,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
+		if(dead.not, { synth = Synth(\nicMouth1Grain,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
 	});
 
 	~vdef.(\mouth, { |ev, c|
@@ -145,12 +145,15 @@ SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fre
 	var amp = m.accelMassFiltered.lincurve(0,2.5 * sens,0.001,1,-2);
 	var rate =  m.gyroYFiltered.lincurve(-1.0,1.0,0.5,1.4,0);
 	var start = m.gyroZFiltered.lincurve(-1.0,1.0,0.0,1.0,0);
+	var pos = (d.sensors.gyroEvent.z/pi).fold(-0.5,0.5) * 2;
+	var stereoQuadSpread = 0.25 * 0.25; // 0.25 if stereo
 
 	if(amp < 0.03, {amp = 0});
 
 	synth.set(\start, start);
 	synth.set(\rate, 2);
 	synth.set(\amp, amp * 4 * vol);
+	synth.set(\pos, pos, \stereoQuadSpread, stereoQuadSpread);
 
 };
 //------------------------------------------------------------
@@ -161,7 +164,7 @@ SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fre
 	// [m.accelMass * 0.3, m.accelMassFiltered * 0.5];
 	// [m.rrateMassFiltered, m.rrateMassThreshold];
 	// [m.rrateMassFiltered, m.rrateMassThreshold, m.accelMassAmp];
-	[d.sensors.gyroEvent.x/pi];
+	[(d.sensors.gyroEvent.z/pi).fold(-0.5,0.5) * 2];
 	// [d.sensors.rrateEvent.x, d.sensors.rrateEvent.y, d.sensors.rrateEvent.z];
 	// [d.sensors.accelEvent.x, d.sensors.accelEvent.y, d.sensors.accelEvent.z];
 };

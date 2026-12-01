@@ -2,7 +2,7 @@ var m = ~model;
 var bi = [5,14].choose;
 var dur = 0.085;
 var beat = dur * 8;
-var divs = [2,2,4];
+var divs = [2,2,3,6,8];
 var limit = 0;
 var beatType = (\customBeatEvent_ ++ m.ptn).asSymbol;
 var marimbaLib;
@@ -68,8 +68,8 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 	attack = 0.004, sustain = 0.04, release = 0.03|
 	var lr = rate * BufRateScale.kr(bufnum);
 	var env = EnvGen.kr(Env([0, 1, 0.0, 0], [attack, sustain, release]), doneAction: 2);
-	var sig = PlayBuf.ar(2, bufnum, rate: lr * SinOsc.ar([9,14],0,0.015,1) * [1,2], startPos: start * BufFrames.kr(bufnum), loop: 0);
-	sig = sig * amp * env;
+	var sig = PlayBuf.ar(2, bufnum, rate: lr * SinOsc.ar([6,9],0,0.01,1) * [4,4], startPos: start * BufFrames.kr(bufnum), loop: 0);
+	sig = sig * amp * env * 1;
 	Out.ar(out, sig);
 }).add;
 //--------------------------------------
@@ -185,7 +185,7 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-	var ud = m.accelMassFiltered.lincurve(0, 2.5 * sens,0,5,1).round;
+	var ud = m.accelMassFiltered.lincurve(0, 5.5 * sens,0,5,1).round;
 	var amp = m.accelMassFiltered.lincurve(0, 2.5 * sens,0.2,0.6,5);
 	var rate = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,1,-1,-1).floor;
 	var time = TempoClock.beats;

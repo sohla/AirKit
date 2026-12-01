@@ -1,14 +1,18 @@
 var m = ~model;
 var group;
-var fxBus;
-var ring;
 var samplesLib;
 var lanes;
+var dulcimerLib;
+var dulcimerStep = 0;
+var dulcimerNotes = [38,52,26,14];
+var dulcimerFolder = PathName("~/Downloads/cotf_samples/Celtic Hammered Dulcimer");
+var dulcimerFilter = "Dlcmr-hrd";
+var hitType = (\customEvent_ ++ m.ptn).asSymbol;
 
 var folder = PathName("~/Downloads/nicSamples/mwp");
 
-var beat = 0.085;
-var pool = [0];
+var beat = 0.085 ;
+var pool = [0, 3, 5, 7, 10];
 
 var laneSplits = [55, 72];
 var laneY = [0.5, 0, -0.5];
@@ -16,10 +20,10 @@ var lanePan = [0, -0.3, 0.3];
 
 var grids = [
 	[
+		[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
 		[1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
-		[1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
-		[1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
-		[1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+		[1,0,0,0.5, 0,0,1,0, 1,0,0,0, 0,0,0.5,0],
+		[1,0,0.5,1, 0,0,1,0, 1,0,0.5,0, 0,1,1,0]
 	],
 	[
 		[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
@@ -29,9 +33,9 @@ var grids = [
 	],
 	[
 		[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
-		[0,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
-		[0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
-		[0,0.5,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+		[0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+		[1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0.5],
+		[1,0.5,1,0.5, 1,0.5,1,0.5, 1,0.5,1,0.5, 1,0.5,1,1]
 	]
 ];
 
@@ -47,6 +51,12 @@ var noteToMidi = { |noteName|
 	(octave + 1) * 12 + noteNames.split($ ).find([note]);
 };
 
+var parseDulcimerNote = { |fileStem|
+	var parts = fileStem.findRegexp("([A-G](#|b)?[0-9])[a-z]?$");
+	if(parts.size < 2, { Error("Invalid dulcimer note format: %".format(fileStem)).throw });
+	noteToMidi.(parts[1][1]);
+};
+
 var snapToPool = { |midi|
 	pool.collect({ |p| p + (12 * ((midi - p) / 12).round) }).minItem({ |t| (t - midi).abs })
 };
@@ -58,26 +68,27 @@ m.gyroFilteredAttack = 0.7;
 m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
-SynthDef(\nicMouthPerc4, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, start = 0.03, pan = 0,
-	attack = 0.002, decay=0.02, sustain = 0.1, release = 0.0003, gate=1, fx = 0, send = 0|
+SynthDef(\nicMouthPerc4, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, start = 0.065, pan = 0,
+	attack = 0.002, decay=0.02, sustain = 0.1, release = 0.0003, gate=1, speaker = 0|
 	// var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);////~~!!!!
   	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate, doneAction: 2);
-	var sig = PlayBuf.ar(2, bufnum, rate * BufRateScale.kr(bufnum) * [1,1.0], startPos: start * BufFrames.kr(bufnum));
-	sig = HPF.ar(sig, 30);
-
-	// sig = RHPF.ar(sig, 6400.clip(20, 8000), 0.02, 1) + sig	;
-
-	sig = sig * amp * vel * env;
-	Out.ar(out, sig);
-	Out.ar(fx, sig * send);
+	var sig = PlayBuf.ar(2, bufnum, rate * BufRateScale.kr(bufnum), startPos: start * BufFrames.kr(bufnum));
+	sig = HPF.ar(sig, 90);
+	// Out.ar(out, Balance2.ar(sig[0], sig[1], pan, amp * vel * env));
+	Out.ar(out + speaker, sig.sum * 0.5 * amp * vel * env);
 }).add;
 
-SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedback = 0, fbDelay = 0.05, amp = 1, gate = 1|
-	var env = EnvGen.kr(Env.asr(0.01, 1, 0.05), gate, doneAction: 2);
-	var fb = LocalIn.ar(2);
-	var wet = (In.ar(in, 2) + (fb * feedback.clip(0, 0.99).lag(glide))) * SinOsc.ar(freq.lag(glide));
-	LocalOut.ar(DelayC.ar(LeakDC.ar(wet).tanh, 1, fbDelay.clip(0.001, 1).lag(glide)));
-	Out.ar(out, wet * env * amp);
+SynthDef(\nicMouthPerc4Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1, start=0, pan=0,
+    attack=0.002, sustain=0.2, release=1.2, freq=440, fromFreq=440, slide=0.1, subamp = 0.9|
+	var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);
+	var glideRate = XLine.kr(fromRate, rate, slide);
+	var glideFreq = XLine.kr(fromFreq, freq, slide);
+	var sig = PlayBuf.ar(2, bufnum,
+		rate: glideRate * BufRateScale.kr(bufnum) * [1, 1.007],
+		startPos: start * BufFrames.kr(bufnum), loop: 0);
+	var tone = SinOsc.ar(glideFreq * [1,1.006] * 0.5 * LFCub.ar(1 * amp * 0.5,0, 0.1 * amp, 2), 0, subamp);
+	var mix = (sig + tone) * amp * env * 0.75;
+	Out.ar(out, mix);
 }).add;
 
 //------------------------------------------------------------
@@ -115,9 +126,30 @@ SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedb
 		'default':    (hue: 0.00, sat: 0.00, val: 0.30, alpha: 0.80, scale: 1.0, spread: 1.20, lump: 0.20, drops: 2, bleed: 2)
 	);
 
+	var findClosestDulcimer = { |targetMidi|
+		var closest = dulcimerLib.minItem({ |sample| (sample.midiNote - targetMidi).abs });
+		(buffer: closest.buffer, rate: (targetMidi - closest.midiNote).midiratio)
+	};
+
 	group = Group.new;
-	fxBus = Bus.audio(s, 2);
-	ring = Synth.tail(group, \nicMouthPerc4Ring, [\in, fxBus, \out, 0]);
+
+	dulcimerLib = dulcimerFolder.entries
+		.select({ |path| path.fileName.contains(dulcimerFilter) })
+		.collect({ |path|
+			(midiNote: parseDulcimerNote.(path.fileNameWithoutExtension), buffer: Buffer.read(s, path.fullPath, action: { |buf| postf("buffer alloc [%] \n", buf) }))
+		});
+
+	Event.addEventType(hitType, {
+		var note, found;
+		~type = \customVisualEvent;
+		currentEnvironment.play;
+		if(dulcimerLib.size > 0, {
+			note = dulcimerNotes.wrapAt(dulcimerStep) + (~root ? 0);
+			dulcimerStep = dulcimerStep + 1;
+			found = findClosestDulcimer.(note);
+			(instrument: \nicMouthPerc4Dulcimer, group: group, bufnum: found[\buffer], rate: found[\rate], fromRate: found[\rate], freq: note.midicps, fromFreq: note.midicps, amp: ~amp * ~vel.value * (~dulcimerAmp ? 1), pan: ~pan).play;
+		});
+	});
 
 	samplesLib = folder.entries.select({ |p| p.extension == "wav" and: { solo.isNil or: { p.fileNameWithoutExtension.asSymbol == solo } } }).collect({ |path|
 		var stem = path.fileNameWithoutExtension;
@@ -144,16 +176,17 @@ SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedb
 				\vel, Pfunc({ |e| var v = grids[lane][e[\level] ? 0][e[\step]]; if(v > 0, { v }, { Rest(0) }) }),
 				\smp, Pfunc({ laneSamples.choose }),
 				\bufnum, Pfunc({ |e| e[\smp].buffer }),
-				\rate, 1,//.(e[\smp].midiNote) - e[\smp].midiNote).midiratio }),
+				\rate, Pfunc({ |e| (snapToPool.(e[\smp].midiNote) - e[\smp].midiNote).midiratio }),
 				\pan, lanePan[lane],
-				\fx, fxBus.index,
-				\send, 0.3,
-				\decay, 0.4,
+				\root, Pseq([0,-7].stutter(80), inf),
+				\speaker, Pfunc({ 4.rand }),
+				\decay, 0.5,
 				\sustain, 0.1,
-				\release, 0.01,
+				\release, 0.1,
 				\legato, 0.1,
 
-				\type, \customVisualEvent,
+				\type, hitType,
+				\dulcimerAmp, 0.04,
 				\shape, \splotch,
 				\fill, false,
 				\look, Pfunc({ |e| e[\smp][\look] }),
@@ -185,23 +218,17 @@ SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedb
 
 //------------------------------------------------------------
 ~deinit = ~deinit <> {
-	var rm = ring;
-	var bus = fxBus;
-	var g = group;
-	var tail = 0.2;
-	group = nil;
-	ring = nil;
-	fxBus = nil;
+	var dyingDulcimer = dulcimerLib;
+	dulcimerLib = nil;
 	Pdef(m.ptn).remove;
+	Event.eventTypes.removeAt(hitType);
 	fork {
-		rm !? { rm.set(\gate, 0) };
-		tail.wait;
-		if (g.notNil) {
-			s.bind { g.freeAll };
+		if (group.notNil) {
+			s.bind { group.freeAll };
 			s.sync;
-			g.free;
+			group.free;
+			group = nil;
 		};
-		bus !? { bus.free };
 		if (samplesLib.notNil) {
 			samplesLib.do({ |smp|
 				postf("buffer dealloc [%] \n", smp.buffer);
@@ -210,6 +237,11 @@ SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedb
 			});
 			samplesLib = nil;
 		};
+		dyingDulcimer.do({ |smp|
+			postf("buffer dealloc [%] \n", smp.buffer);
+			smp.buffer.free;
+			s.sync;
+		});
 	};
 };
 
@@ -217,18 +249,14 @@ SynthDef(\nicMouthPerc4Ring, { |in = 0, out = 0, freq = 220, glide = 0.05, feedb
 ~next = {|d|
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-	var level = m.accelMassFiltered.lincurve(0, 1.5 * sens, 0, 3, 7).round.asInteger.clip(0, 3);
-	var amp = m.accelMassFiltered.lincurve(0, 1.0 * sens, -35, -8, -1);
-	var ringNote = 50.neg;
-	var ringFeedback = 0.98;
-	var ringDelay = 0.008;
+	var level = m.accelMassFiltered.lincurve(0, 2.5 * sens, 0, 3, 7).round.asInteger.clip(0, 3);
+	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -25, 4, -1);
 
-	if(amp < 33.neg, { amp = 110.neg });
+	if(amp < 23.neg, { amp = 110.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\level, level);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
-	ring !? { |x| x.set(\freq, ringNote.midicps, \feedback, ringFeedback, \fbDelay, ringDelay) };
 };
 
 //------------------------------------------------------------

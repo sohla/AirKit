@@ -117,8 +117,8 @@ SynthDef(\multiBeat4Plate, { |in = 0, out = 0, mix = 0.5, predelay = 0.01, room 
 			\dur,  Pkey(\div).reciprocal * beat,
 			\note, 0,
 			\octave, 5,
-			// \out, Pseq([0,1,2,3], inf),
-			\out, Pseq([0], inf) + fxBus.index,
+			\out, Pseq([0,1,2,3], inf) ,
+			// \out, Pseq([0], inf) + fxBus.index,
 
 			\pick, Pfunc({ |e| if(e[\step] == 0, { kickIdx }, { (e[\pal] ? 1).rand }) }),
 			\bufnum, Pfunc({ |e| buffers[e[\pick].clip(0, buffers.size - 1)] }),
@@ -268,7 +268,7 @@ SynthDef(\multiBeat4Plate, { |in = 0, out = 0, mix = 0.5, predelay = 0.01, room 
 	Pdef(m.ptn).set(\roll, roll);
 	Pdef(m.ptn).set(\cutoff, cutoff / 2);
 	Pdef(m.ptn).set(\dblAmp, dblAmp.dbamp * vol);
-	Pdef(m.ptn).set(\dblTime, beat / 4);
+	Pdef(m.ptn).set(\dblTime, beat * 1);
 
 	Pdef(shakerPtn).set(\viewID, d.port);
 	Pdef(shakerPtn).set(\gentle, shakerAmp.dbamp * vol);

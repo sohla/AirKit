@@ -98,6 +98,30 @@ SynthDef(\pluck1, { |out=0, amp=0, pch=30, frq=30, gate=0 |
 		nil
 	});
 
+	~vdef.(\halfField, { |ev, c|
+		var a = c[\posStart];
+		var b = c[\posEnd];
+		[a, b.x @ a.y, b, a.x @ b.y]
+	});
+
+	(
+		type: \customVisualEvent,
+		amp: 0,
+		dur: 0.01,
+		viewID: d.port,
+		shape: \halfField,
+		fill: true,
+		closed: true,
+		sx: 0, sy: 1,
+		ex: 1, ey: -1,
+		startWidth: 1,
+		endWidth: 1,
+		startColor: Color.red,
+		endColor: Color.red,
+		duration: inf,
+		modulation: (amp: 0)
+	).play;
+
 	// Fired once and held. The anchors are normalised, so the band fits
 	// whatever canvas it lands on - overlay, HDMI or a grid column.
 	(
@@ -131,7 +155,7 @@ SynthDef(\pluck1, { |out=0, amp=0, pch=30, frq=30, gate=0 |
 	).play;
 
 	synth = Synth(\pluck1, [\frq, 140.rrand(80), \gate, 1]);
-	m.com.bgColor = Color.white;
+	m.com.bgColor = Color.black;
 };
 
 //------------------------------------------------------------

@@ -5,13 +5,16 @@
 		// shhhh
 		"nicMouth1",
 		"nicMouth2",
+		"nicMouth4",
 		"nicPrrr2",
+		"nicPrrr4",
 
 		// circling
 		"multiBeat4.3",
 
 		// shadows
 		"pluck1",
+		"pluck4",
 		"bells",
 		"bells2",
 
@@ -20,11 +23,13 @@
 		"violin2",
 		"nicMouthPerc",
 		"nicMouthPerc3",
+		"nicMouthPerc4",
 
 
 		// conversation
 		"droplet",
 		"miniDroplet",
+		"miniDroplet2",
 
 		// song
 		"nicSynth3",
@@ -34,6 +39,7 @@
 		// stillness
 		"dulcimer3",
 		"thunder",
+		"thunder4",
 	
 		// Concerto No. 1
 		"temp_input11R",

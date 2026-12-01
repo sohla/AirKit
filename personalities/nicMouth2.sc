@@ -1,6 +1,9 @@
 var m = ~model;
 var synth;
 var sub;
+var group;
+var verbBus;
+var verb;
 var buffer;
 var dead = false;
 var mouthVoices = 3;
@@ -18,8 +21,8 @@ m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
 
-SynthDef(\bufGrainN, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
-    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200|
+SynthDef(\nicMouth2Grain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
+    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200, pos=0, posLag=0.1, stereoQuadSpread=0.125|
 
 	var lr = rate * BufRateScale.kr(bufnum) * (freq/440.0);
 	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate, doneAction:2);
@@ -36,7 +39,7 @@ SynthDef(\bufGrainN, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=44
         relaxTime:  0.01
     );
 	sig = sig[0] * env * amp.lagud(1.3,1.3);
-    Out.ar(out, sig);
+    Out.ar(out, PanAz.ar(4, sig, pos.lag(posLag) + (stereoQuadSpread * [-1, 1])).sum);
 }).add;
 
 SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
@@ -71,6 +74,68 @@ SynthDef(\subN, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0
 
 }).add;
 
+SynthDef(\nicMouth2Verb, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
+	drywet = 0.82169312169312, predelay = 0.0, bandwidth = 0.80423280342857, decay = 0.89735449685714, damping = 0.56613756557143,
+	input_diff_1 = 0.078512552440328, input_diff_2 = 0.1613229053115, decay_diff_1 = 0.40454960396665, decay_diff_2 = 0.80686295991887|
+	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
+	var src = In.ar(in, 2);
+	var input, local, tank0, tank1;
+	var n_out_1, n_out_2, n_out_3, n_out_4, n_out_5, n_out_6;
+	var input_diff = [input_diff_1, input_diff_2];
+	var dltimes = [0.0047713450488895, 0.0035953092974026, 0.012734787137529, 0.0093074829474816];
+	var tankdelays0 = [0.022579886428547, 0.1496253486106, 0.060481838647895, 0.12499579987232];
+	var tankdelays1 = [0.030509727495716, 0.14169550754343, 0.089244313027116, 0.10628003091294];
+	var outdelaysL = [0.0089378717113, 0.099929437854911, 0.064278754074124, 0.067067638856221, 0.066866032727395, 0.0062833910150869, 0.035818688888142];
+	var outdelaysR = [0.011861160579282, 0.12187090487551, 0.041262054366453, 0.089815530392124, 0.070931756325392, 0.011256342192803, 0.0040657235979974];
+	var wet;
+
+	decay = decay.clip(0, 0.999).lag(0.5);
+
+	input = Integrator.ar(DelayC.ar(src.mean * bandwidth, 0.08, predelay), coef: 1 - bandwidth);
+	dltimes.do { |it, i|
+		input = AllpassN.ar(input, it, it, decaytime: input_diff[i.trunc(2) / 2]);
+	};
+
+	local = LocalIn.ar(2);
+
+	n_out_1 = AllpassL.ar(input + local[1], 0.4, tankdelays0[0] + LFNoise2.ar(0.7, mul: 0.00025), decaytime: decay_diff_1);
+	tank0 = DelayC.ar(n_out_1, tankdelays0[1], tankdelays0[1]);
+	n_out_2 = Integrator.ar(tank0 * (1 - damping), damping) * decay;
+	n_out_3 = AllpassL.ar(n_out_2, tankdelays0[2], tankdelays0[2], decaytime: decay_diff_2);
+	tank0 = DelayC.ar(n_out_3, tankdelays0[3], tankdelays0[3] - ControlDur.ir) * decay;
+
+	n_out_4 = AllpassL.ar(input + local[0], 0.4, tankdelays1[0] + LFNoise2.kr(0.71, mul: 0.00018), decaytime: decay_diff_1);
+	tank1 = DelayC.ar(n_out_4, tankdelays1[1], tankdelays1[1]);
+	n_out_5 = Integrator.ar(tank1 * (1 - damping), damping) * decay;
+	n_out_6 = AllpassL.ar(n_out_5, tankdelays1[2], tankdelays1[2], decaytime: decay_diff_2);
+	tank1 = DelayC.ar(n_out_6, tankdelays1[3], tankdelays1[3] - ControlDur.ir) * decay;
+
+	LocalOut.ar([tank0 * -1, tank1 * -1]);
+
+	wet = [
+		Mix([
+			DelayN.ar(n_out_4, outdelaysL[0]),
+			DelayN.ar(n_out_4, outdelaysL[1]),
+			DelayN.ar(n_out_5, outdelaysL[2]).neg,
+			DelayN.ar(n_out_6, outdelaysL[3]),
+			DelayN.ar(n_out_1, outdelaysL[4]).neg,
+			DelayN.ar(n_out_2, outdelaysL[5]).neg,
+			DelayN.ar(n_out_3, outdelaysL[6]).neg
+		]),
+		Mix([
+			DelayN.ar(n_out_1, outdelaysR[0]),
+			DelayN.ar(n_out_1, outdelaysR[1]),
+			DelayN.ar(n_out_2, outdelaysR[2]).neg,
+			DelayN.ar(n_out_3, outdelaysR[3]),
+			DelayN.ar(n_out_4, outdelaysR[4]).neg,
+			DelayN.ar(n_out_5, outdelaysR[5]).neg,
+			DelayN.ar(n_out_6, outdelaysR[6]).neg
+		])
+	];
+
+	Out.ar(out, ((wet * drywet) + (src * (1 - drywet))) * env * amp);
+}).add;
+
 //------------------------------------------------------------
 ~init = ~init <> { |d|
 	var path = PathName("~/Downloads/nicSamples/nic_disgusting_comp.wav");
@@ -78,9 +143,12 @@ SynthDef(\subN, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0
 	postf("loading sample : % \n", path.fileName);
 	buffer = Buffer.read(s, path.fullPath, action:{ |buf|
 		postf("buffer alloc [%] \n", buf);
-		if(dead.not, { synth = Synth(\bufGrainN,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
+		if(dead.not, { synth = Synth(\nicMouth2Grain,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
 	});
-	sub = Synth(\subN, [\out, 0, \amp, 0, \gate, 1]);
+	group = Group.new;
+	verbBus = Bus.audio(s, 2);
+	verb = Synth.tail(group, \nicMouth2Verb, [\in, verbBus, \out, 0, \decay, 0.1]);
+	sub = Synth(\subN, [\out, verbBus, \amp, 0, \gate, 1], group);
 
 	~vdef.(\mouth, { |ev, c|
 		var mod = ev[\modulation] ? ();
@@ -145,9 +213,26 @@ SynthDef(\subN, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0
 	var dying = synth;
 	var dyingBuffer = buffer;
 	var freeBuffer = { dyingBuffer !? { postf("buffer dealloc [%] \n", dyingBuffer); dyingBuffer.free } };
+	var dyingVerb = verb;
+	var dyingGroup = group;
+	var dyingBus = verbBus;
 	dead = true;
 	sub !? { sub.set(\gate, 0) };
 	sub = nil;
+	verb = nil;
+	group = nil;
+	verbBus = nil;
+	fork {
+		1.5.wait;
+		dyingVerb !? { dyingVerb.set(\gate, 0) };
+		6.5.wait;
+		if (dyingGroup.notNil) {
+			s.bind { dyingGroup.freeAll };
+			s.sync;
+			dyingGroup.free;
+		};
+		dyingBus !? { dyingBus.free };
+	};
 	synth = nil;
 	buffer = nil;
 	if(dying.notNil, {
@@ -166,18 +251,22 @@ SynthDef(\subN, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0
 	var subRate = m.gyroYFiltered.lincurve(-1.0, 1.0, 0.01, 7.0, 0);
 	var subDepth = m.accelMassFiltered.lincurve(0, 2.5 * sens, 0.3, 10,-3);
 	var subFreq =  m.gyroYFiltered.lincurve(-1.0,1.0, 40.midicps, 44.midicps,0);
-
+	var pos = (d.sensors.gyroEvent.z/pi).fold(-0.5,0.5) * 2;
+	var stereoQuadSpread = 0.25 * 0.25;
+	
 	if(amp < 0.03, {amp = 0});
 	if(subAmp < 0.01, {subAmp = 0});
 
 	synth.set(\start, start);
 	synth.set(\rate, 2);
 	synth.set(\amp, amp * 4 * vol);
+	synth.set(\pos, pos, \stereoQuadSpread, stereoQuadSpread);
 
 	sub.set(\amp, 0.4 * vol * subAmp);
 	sub.set(\freq, subFreq);
 	sub.set(\moveRate, subRate);
 	sub.set(\move, subDepth);
+	verb !? { |x| x.set(\decay, 0.2, \drywet, 0.9) };
 
 };
 //------------------------------------------------------------

@@ -94,7 +94,7 @@ SynthDef(\dropletVerb, {
 			\scale, Scale.minor,
 			\pick, Pfunc({ |e| if(e[\step] == 0, { 0 }, { (e[\pal] ? 1).rand }) }),
 			\note, Pfunc({ |e| notes[e[\pick].clip(0, notes.size - 1)] }),
-			\octave, Pfunc({ |e| if(e[\step] == 0, { 3 }, { [2,3,4].choose }) }),
+			// \octave, 2,//Pfunc({ |e| if(e[\step] == 0, { 3 }, { [2,3,4].choose }) }),
 
 			\attack, 0.001,
 			\filterRQ, Pwhite(0.5, 1.5),
@@ -195,11 +195,13 @@ SynthDef(\dropletVerb, {
 	var wob = ((d.sensors.gyroEvent.x / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 100, 400.0, -2);
 	var cut = m.rrateMassFiltered.linexp(0.0, 2.0 * sens, 180, 14000);
 	var ring = (d.sensors.gyroEvent.y / pi.half).lincurve(-1.0, 1.0, 0.05, 1.9, 2);
+	var oct = (d.sensors.gyroEvent.y.fold(-0.5,0.5) * 2.0).lincurve(-1.0, 1.0, 1, 5, 2).round.asInteger;
 	if(amp < 39.neg, { amp = 120.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\pal, pal);
+	Pdef(m.ptn).set(\octave, oct);
 	Pdef(m.ptn).set(\gestAmp, amp.dbamp * vol * 0.8);
 	Pdef(m.ptn).set(\filterFreq, cut);
 	Pdef(m.ptn).set(\decay, ring);

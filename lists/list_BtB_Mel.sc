@@ -2,8 +2,6 @@
 	[
 		"silence",
 
-		"celeste2",
-
 		// shhh
 		"mel4",
 		"mel6",
@@ -24,9 +22,6 @@
 
 		// conversation
 		"miniMoog2",
-		
-		"miniHarp",
-		"miniMarimba",
 		
 		// song
 		"melSynth3",
