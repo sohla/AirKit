@@ -312,7 +312,7 @@ SynthDef(\sheet2, { |out, frq=111, gate=0, amp = 0, pchx=0, ffreq=1111|
 	var move = m.accelMassFiltered.linlin(0, 0.8 * sens,0,1);
 	var oct = m.accelMassFiltered.linlin(0, 6 * sens,2,5).floor;
 	var dur = m.accelMassFiltered.lincurve(0, 2 * sens,0.3,0.08,-3);
-	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, -70.dbamp, -19.dbamp,-3);
+	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, -70.dbamp, -14.dbamp,-3);
 	// var ffreq = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 100, 19000, 1);
 	var ffreq = m.accelMassFiltered.lincurve(0, 2 * sens, 100, 19000, 1);
 	var rel = m.accelMassFiltered.lincurve(0, 2 * sens, 3, 0.2, 1);

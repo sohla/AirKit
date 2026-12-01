@@ -40,7 +40,7 @@ SynthDef(\melVoice3Sampler, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0,
 
 SynthDef(\melVoice3Verb, {|in=0, out=0, gate=1, release=2|
 	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
-	var sig = FreeVerb.ar(In.ar(in, 2),0.5,0.4);
+	var sig = FreeVerb.ar(In.ar(in, 2),0.5,0.8);
 	sig = LeakDC.ar(sig);
 	Out.ar(out, sig * env);
 }).add;
@@ -61,7 +61,7 @@ SynthDef(\melVoice3Verb, {|in=0, out=0, gate=1, release=2|
 	// var path = PathName("~/Downloads/alessioSamples/ahAirEveryPig.wav");
 	postf("loading sample : % \n", path.fileName);
 
-	m.com.scaleIdx = 0;
+	m.com.scaleIdx = 4;
 
 	group = Group.new;
 	fxBusA = Bus.audio(s, 2);

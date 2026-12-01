@@ -4,7 +4,7 @@ var trig = false;
 var lastTime = 0;
 
 m.accelMassFilteredAttack = 0.99;
-m.accelMassFilteredDecay = 0.2;
+m.accelMassFilteredDecay = 0.03;
 m.rrateMassFilteredAttack = 0.3;
 m.rrateMassFilteredDecay = 0.2;
 m.gyroFilteredAttack = 0.7;
@@ -43,7 +43,7 @@ SynthDef(\waves22, { |out=0, gate=1, amp = 0.0, lag=1,ff=200|
 ~next = {|d|
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-	var amp = m.accelMassFiltered.lincurve(0, 5 * sens,0.0,1.0,-3);
+	var amp = m.accelMassFiltered.lincurve(0, 3 * sens,0.0,0.3,-3);
   	var ff = m.gyroYFiltered.linexp(-1.0,1.0,200,19000);
 
 

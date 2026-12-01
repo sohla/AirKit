@@ -4,7 +4,8 @@ var samplesLib;
 var lanes;
 var dulcimerLib;
 var dulcimerStep = 0;
-var dulcimerNotes = [38,52,26,14];
+var dulcimerNotes = [38];
+// var dulcimerNotes = [38,52,26,14];
 var dulcimerFolder = PathName("~/Downloads/cotf_samples/Celtic Hammered Dulcimer");
 var dulcimerFilter = "Dlcmr-hrd";
 var hitType = (\customEvent_ ++ m.ptn).asSymbol;
@@ -86,7 +87,7 @@ SynthDef(\nicMouthPerc3Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 		rate: glideRate * BufRateScale.kr(bufnum) * [1, 1.007],
 		startPos: start * BufFrames.kr(bufnum), loop: 0);
 	var tone = SinOsc.ar(glideFreq * [1,1.006] * 0.5 * LFCub.ar(1 * amp * 0.5,0, 0.1 * amp, 2), 0, subamp);
-	var mix = (sig + tone) * amp * env * 0.75;
+	var mix = (sig + tone) * amp * env;
 	Out.ar(out, mix);
 }).add;
 
@@ -146,7 +147,7 @@ SynthDef(\nicMouthPerc3Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 			note = dulcimerNotes.wrapAt(dulcimerStep);
 			dulcimerStep = dulcimerStep + 1;
 			found = findClosestDulcimer.(note);
-			(instrument: \nicMouthPerc3Dulcimer, group: group, bufnum: found[\buffer], rate: found[\rate], fromRate: found[\rate], freq: note.midicps, fromFreq: note.midicps, amp: ~amp * ~vel.value * (~dulcimerAmp ? 1), pan: ~pan).play;
+			(instrument: \nicMouthPerc3Dulcimer, group: group, bufnum: found[\buffer], rate: found[\rate], fromRate: found[\rate], freq: note.midicps, fromFreq: note.midicps, amp: ~amp * ~vel.value * (~dulcimerAmp ? 1) * 2, pan: ~pan).play;
 		});
 	});
 

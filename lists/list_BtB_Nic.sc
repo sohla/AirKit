@@ -13,7 +13,6 @@
 		"multiBeat4.3",
 
 		// shadows
-		"pluck1",
 		"pluck4",
 		"bells",
 		"bells2",
@@ -22,8 +21,8 @@
 		"waves",
 		"violin2",
 		"nicMouthPerc",
-		"nicMouthPerc3",
-		"nicMouthPerc4",
+		"nicMouthPerc5",
+		"waves",
 
 
 		// conversation
@@ -34,7 +33,7 @@
 		// song
 		"nicSynth3",
 		"nicVoice3",
-		"melSynth3",
+		"melSynth4",
 		
 		// stillness
 		"dulcimer3",

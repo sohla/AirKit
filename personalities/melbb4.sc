@@ -53,7 +53,7 @@ SynthDef(\drumkit3, {|bufnum=0, out, amp=0.5, rate=1, start=0, pan=0, freq=440,
 	var sig = PlayBuf.ar(2, bufnum, rate: [lr, poff.midiratio], startPos: start * BufFrames.kr(bufnum), loop: 0) * 10;
     sig = RHPF.ar(sig, cutoff, rq);
 		sig = Compander.ar(sig, sig,
-        thresh: -15.dbamp,
+        thresh: -20.dbamp,
         slopeBelow: 1,
         slopeAbove: 0.5,
         clampTime:  0.008,
@@ -116,7 +116,7 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 		currentEnvironment.play;
 		if(marimbaLib.size > 0 and: { ~marimbaNote.notNil }, {
 			found = findClosestMarimba.(~marimbaNote);
-			(instrument: \melbb4Marimba, sendGate: false, bufnum: found[\buffer], rate: found[\rate] * 0.5, amp: ~amp * (~marimbaAmp ? 1) * 0.4, pan: ~pan).play;
+			(instrument: \melbb4Marimba, sendGate: false, bufnum: found[\buffer], rate: found[\rate] * 0.5, amp: ~amp * (~marimbaAmp ? 1) * 0.3, pan: ~pan).play;
 		});
 		ev.play;
   	});

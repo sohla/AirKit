@@ -17,8 +17,8 @@ m.gyroFilteredAttack = 0.7;
 m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
-SynthDef(\bufGrainM, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
-    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200|
+SynthDef(\mel6Grain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
+    attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200, pos=0, posLag=0.1, stereoQuadSpread=0.125|
 
 	var lr = rate * BufRateScale.kr(bufnum) * (freq/440.0);
 	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate, doneAction:2);
@@ -35,7 +35,7 @@ SynthDef(\bufGrainM, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=44
         relaxTime:  0.01
     );
 	sig = sig[0] * env * amp;
-    Out.ar(out, sig);
+    Out.ar(out, PanAz.ar(4, sig, pos.lag(posLag) + (stereoQuadSpread * [-1, 1])).sum);
 }).add;
 
 //------------------------------------------------------------
@@ -60,7 +60,7 @@ SynthDef(\sub, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0.
 	postf("loading sample : % \n", path.fileName);
 	buffer = Buffer.read(s, path.fullPath, action:{ |buf|
 		postf("buffer alloc [%] \n", buf);
-		if(dead.not, { synth = Synth(\bufGrainM,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
+		if(dead.not, { synth = Synth(\mel6Grain,[\out, 0, \bufnum,buf, \rate, 1, \gate, 1 ]) });
 	});
 	sub = Synth(\sub, [\out, 0, \amp, 0, \gate, 1]);
 
@@ -174,6 +174,8 @@ SynthDef(\sub, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0.
 	var rate =  m.gyroYFiltered.lincurve(-1.0,1.0,0.1,1.0,0);
 	var start = m.gyroZFiltered.lincurve(-1.0,1.0,0.0,1.0,0);
 	var sp = m.gyroZFiltered.lincurve(-1.0,1.0,0,3,0);
+	var pos = (d.sensors.gyroEvent.z/pi).fold(-0.5,0.5) * 2;
+	var stereoQuadSpread = 0.25 * 0.25;
 	var subRate = m.gyroYFiltered.lincurve(-1.0, 1.0, 0.01, 7.0, 0);
 	var subDepth = m.accelMassFiltered.lincurve(0, 2.5 * sens, 0.3, 10,-3);
 	var subFreq =  m.gyroYFiltered.lincurve(-1.0,1.0, 28.midicps, 32.midicps,0);
@@ -183,6 +185,7 @@ SynthDef(\sub, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0.
 	synth.set(\start, start);
 	synth.set(\rate, rate);
 	synth.set(\amp, amp * 20 * vol);
+	synth.set(\pos, pos, \stereoQuadSpread, stereoQuadSpread);
 	// synth.set(\out, sp);
 
 	sub.set(\amp, 0.4 * vol * amp);

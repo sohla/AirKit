@@ -10,7 +10,7 @@
 		"multiBeat1.2",
 
 		// shadows
-		"gendy1",
+		"gendy4",
 		"gendy3.1",
 		"metal4",
 
@@ -19,12 +19,14 @@
 		"violin1",
 		"melbb3",
 		"melbb4",
+		"waves2",
 
 		// conversation
 		"miniMoog2",
 		
 		// song
 		"melSynth3",
+		"melSynth4",
 		"melVoice3",
 
 		// stillness

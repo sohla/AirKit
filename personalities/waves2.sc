@@ -141,6 +141,7 @@ SynthDef(\looper, {|bufnum=0, out=0, amp=1.0, rate=1, start=0, pan=0, freq=440,
 	var time = TempoClock.beats;
 	var xPos = [-0.8,-0.6,-0.3,0.0,0.2,0.5,0.7,1.0].choose; // Random x position
 	var baseY =  (sin(time) * 1); // Bottom half of screen
+	var baseX =  (cos(time) * 1); // Bottom half of screen
 	var squareSize = 200;//rrand(800,1000);
 	var duration = rrand(1, 2);
 	var wavePhase = rrand(0, 2pi); // Random phase offset for wave
@@ -174,22 +175,22 @@ SynthDef(\looper, {|bufnum=0, out=0, amp=1.0, rate=1, start=0, pan=0, freq=440,
 		fill: false,
 		rotate: 0,
 		startSize: squareSize * 0.01,
-		endSize: squareSize * 1,
+		endSize: squareSize * 0.3,
 		duration: duration,
 		startColor: oceanColor,
 		endColor: oceanColor.lighten(0.2).alpha_(0),
-		startWidth: 10.5,
-		endWidth: 1,
-		sx: (baseY * 0.5),//xPos * 0.1,
+		startWidth: 2.5,
+		endWidth: 0.2,
+		sx: (baseX * 0.5),//xPos * 0.1,
 		sy: (baseY * 0.5),//baseY * 0.1, // Start at base y position
-		ex: 0,//xPos, // Stay in same x position
-		ey: 1,//baseY.neg, // Stay in same y, oscillation via envelope
+		ex: (baseX * 0.4),//xPos, // Stay in same x position
+		ey: (baseY * 0.4),//baseY.neg, // Stay in same y, oscillation via envelope
 		yEnv: yEnv, // Vertical oscillation
 		rotation: sin(time) * 0.003,
 		modulation: (
 			type: \noise,
 			freq: 3,
-			amp: 10,
+			amp: 4,
 			harmonics: 15
 		),
 	);

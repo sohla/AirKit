@@ -7,12 +7,14 @@ var segStarts = durs.collect { |r| [0] ++ (r + 0.3).normalizeSum.integrate.drop(
 var bandPos = durs.collect { |r| r.mean };
 var phases = 0 ! nvoices;
 var lastNow = 0 ! nvoices;
-var droneNotes = [37,30,33,37,30,33,28,35] ;
+var droneNotes = [25,30,33,37,30,33,28,35] ;
 var quietFor = 0;
 var armed = false;
 var lastTick;
 var heardAmp = 0;
 var pending = false;
+var shown = 0;
+var lastShown;
 
 m.accelMassFilteredAttack = 0.1;
 m.accelMassFilteredDecay = 0.1;
@@ -34,12 +36,15 @@ SynthDef(\gendyDroneOld, { |out = 0, amp = 0.0, gate = 1,
 	var f   = freq.lag(glide);
 	var det = detune.lag(glide);
 
-	var dry = Splay.ar({
+	var voices = {
 		Gendy1.ar(ampdist, durdist, adparam, ddparam,
 			f, f + (f * det), ampscale, durscale, mul: 1)
-	} ! nvoices).softclip * 3;
+	} ! nvoices;
 
-	var wet = GVerb.ar(dry.sum * 0.5, roomsize, revtime);
+	var dry = (voices.clump(4).sum * nvoices.reciprocal.sqrt).softclip * 3;
+
+	var stereoWet = GVerb.ar(dry.sum * 0.5, roomsize, revtime);
+	var wet = stereoWet ++ stereoWet.reverse;
 	var sig = (dry * (1 - revmix)) + (wet * revmix);
 
 	sig = LPF.ar(sig, cutoff.clip(120, 18000).lag(glide));
@@ -88,9 +93,11 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 		var spike = mod[\spike] ? 0.6;
 		var fan = mod[\fan] ? 1.4;
 		var dullest = mod[\dullest] ? 0.3;
+		var fadeDown = mod[\fadeDown] ? 3.5;
+		var silentDb = mod[\silentDb] ? -60;
 		var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 		var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-		var loud = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -50, -5, -2).linlin(-50, -5, 0, 1) * vol * 0.1;
+		var loud = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -110, -10, -2).linlin(silentDb, -10, 0, 1) * vol * 0.1;
 		var freq = (d.sensors.gyroEvent.y / pi.half).linexp(-1.0, 1.0, 80, 130);
 		var detune = m.rrateMassFiltered.lincurve(0.0, 1.2, 0.10, 0.45, -1);
 		var cutoff = m.accelMassFiltered.linexp(0.0, 2.0, 700, 9000);
@@ -98,6 +105,10 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 		var now = c[\now];
 		var mid = c[\pos];
 		var reach = c[\size];
+		var fadeDt = (now - (lastShown ? now)).clip(0, 0.25);
+
+		lastShown = now;
+		shown = max(loud, shown * exp(log(0.001) * fadeDt / fadeDown));
 
 		voices.do { |v|
 			var f = freq * (1 + (detune * bandPos[v]));
@@ -106,14 +117,14 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 			var pts;
 			lastNow[v] = now;
 			phases[v] = (phases[v] + (dt * f * spin)).wrap(0, 1);
-			if(loud > 0.01, {
+			if(shown > 0.0001, {
 				pts = Array.fill(12 * cycles, { |k|
 					var j = k % 12;
 					var ang = ((k div: 12) + segStarts[v][j]) / cycles + phases[v] * 2pi;
 					var r = ring * (1 + (breakpoints[v][j].softclip * spike * bite * loud));
 					mid + Polar(r, ang).asPoint
 				});
-				c[\render].(pts, 1, loud.sqrt, true);
+				c[\render].(pts, 1, shown.sqrt, true);
 			});
 		};
 		nil
@@ -145,8 +156,10 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 				cycles: 9,
 				spin: 0.0003,
 				spike: 0.3,
-				fan: 0.8,
+				fan: 0,
 				dullest: 0.7,
+				fadeDown: 3.5,
+				silentDb: -60,
 				amp: 0
 			)
 		).play;
@@ -168,7 +181,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
  	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	
-	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -110, -15, -2);
+	var amp    = m.accelMassFiltered.lincurve(0.0, 0.8 * sens, -110, -10, -2);
 	var freq   = (d.sensors.gyroEvent.y / pi.half).linexp(-1.0, 1.0, 40, 90);
 	var detune = m.rrateMassFiltered.lincurve(0.0, 1.2, 0.10, 0.45, -1);
 	var cutoff = m.accelMassFiltered.linexp(0.0, 2.0 * sens, 700, 9000);

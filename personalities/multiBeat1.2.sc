@@ -31,7 +31,7 @@ SynthDef(\multiBeatDrone, {|out=0, freq=110, amp=0.05, pan=0,
     attack=1.0, release=0.8, ffreq=1200, gate=1, lag=4.1|
 	var env = EnvGen.kr(Env.asr(attack, 1, release, \sin), gate, doneAction: 2);
 	var f = freq.lag(lag);
-	var sig = Pulse.ar(f, SinOsc.ar(0.3,0,1,1), 0.3) + SinOsc.ar(f / 4, 0, 0.6);
+	var sig = Pulse.ar(f, SinOsc.ar(0.3,0,1,1), 0.3) + SinOsc.ar(f / 2, 0, 0.6);
 	sig = RLPF.ar(sig, ffreq.lagud(1.9,1.3).clip(80, 12000), 0.4);
 	Out.ar(out, Pan2.ar(sig, pan, amp.lagud(0.7,1.9) * env));
 }).add;
@@ -42,6 +42,23 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	sig = FreeVerb2.ar(sig[0], sig[1], mix, room, damp);
 	sig = LeakDC.ar(sig);
 	Out.ar(out, sig * env);
+}).add;
+
+SynthDef(\multiBeat1_2PatternVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, release=1.4, rotRate=0.05, rotLag=0.5, stereoQuadSpread=0.125|
+	var sig = In.ar(in, 2);
+	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
+	var pos = LFSaw.kr(rotRate.lag(rotLag));
+	sig = FreeVerb2.ar(sig[0], sig[1], mix, room, damp);
+	sig = LeakDC.ar(sig);
+	Out.ar(out, PanAz.ar(4, sig, pos + (stereoQuadSpread * [-1, 1])).sum * env);
+}).add;
+
+SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, release=1.4|
+	var sig = In.ar(in, 2);
+	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
+	sig = FreeVerb2.ar(sig[0], sig[1], mix, room, damp);
+	sig = LeakDC.ar(sig);
+	Out.ar(out, (sig ++ sig.reverse) * env);
 }).add;
 
 //------------------------------------------------------------
@@ -61,8 +78,8 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 		\out, droneBus, \amp, 0.025, \freq, droneNote.midicps, \ffreq, 500, \gate, 1
 	], group);
 
-	patternVerb = Synth.tail(group, \multiBeatVerb, [\in, patternBus, \out, 0, \mix, 0.2]);
-	droneVerb = Synth.tail(group, \multiBeatVerb, [\in, droneBus, \out, 0, \mix, 0.4]);
+	patternVerb = Synth.tail(group, \multiBeat1_2PatternVerb, [\in, patternBus, \out, 0, \mix, 0.2]);
+	droneVerb = Synth.tail(group, \multiBeat1_2DroneVerb, [\in, droneBus, \out, 0, \mix, 0.4]);
 
 	Pdef(m.ptn,
 		Pbind(
@@ -149,7 +166,7 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var idx = m.accelMassFiltered.lincurve(0, 7.5 * sens, 0, divs.size - 1, -2).round.asInteger.clip(0, divs.size - 1);
-	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -45, -5, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -35, -5, -1);
 	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 6, 10, 1).asInteger;
 
 	var ffreq = m.accelMassFiltered.lincurve(0, 2.0 * sens, 200, 700, -2);
@@ -157,15 +174,19 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 
 	var rel = m.accelMassFiltered.lincurve(0, 2.5 * sens, 3.1,0.1, 1);
 	var droneAmp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -32, -10, -1);
-	var droneFfreq = m.accelMassFiltered.lincurve(0, 1.0 * sens, 500, 3000, 2);
+	// var droneFfreq = 30;//m.accelMassFiltered.lincurve(0, 1.0 * sens, 500, 3000, 2);
+	var droneFfreq = ((d.sensors.gyroEvent.y / pi).fold(-0.5, 0.5) * 2).lincurve(0.0, 1.0, 200, 3000, 1);
 	var orbitSize = 800;
 	var orbitSpeed = 0.1;
+	var rotRate = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).linexp(-1.0, 1.0, 0.02, 0.15);
+	var stereoQuadSpread = 0.25 * 0.25;
 
 	// (octave.reciprocal * 6).postln;
-	amp = amp * (octave.reciprocal * 6);
+	// amp = amp * (octave.reciprocal * 7);
 
 	amp = amp - (idx * 3);
-	if(amp < 35.neg, { amp = 110.neg });
+	if(amp < 30.neg, { amp = 110.neg });
+	amp = amp - octave.lincurve(6, 10, 0, 7, 2);
 	if(droneAmp < 30.neg, { droneAmp = 120.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
@@ -177,6 +198,8 @@ SynthDef(\multiBeatVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gate=1, rel
 	Pdef(m.ptn).set(\release, rel);
 	Pdef(m.ptn).set(\orbitSize, orbitSize);
 	Pdef(m.ptn).set(\orbitSpeed, orbitSpeed);
+
+	patternVerb !? { |x| x.set(\rotRate, rotRate, \stereoQuadSpread, stereoQuadSpread) };
 
 	if (drone.notNil) {
 		drone.set(

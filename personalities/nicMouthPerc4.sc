@@ -4,7 +4,7 @@ var samplesLib;
 var lanes;
 var dulcimerLib;
 var dulcimerStep = 0;
-var dulcimerNotes = [38,52,26,14];
+var dulcimerNotes = [38];
 var dulcimerFolder = PathName("~/Downloads/cotf_samples/Celtic Hammered Dulcimer");
 var dulcimerFilter = "Dlcmr-hrd";
 var hitType = (\customEvent_ ++ m.ptn).asSymbol;
@@ -75,7 +75,7 @@ SynthDef(\nicMouthPerc4, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, s
 	var sig = PlayBuf.ar(2, bufnum, rate * BufRateScale.kr(bufnum), startPos: start * BufFrames.kr(bufnum));
 	sig = HPF.ar(sig, 90);
 	// Out.ar(out, Balance2.ar(sig[0], sig[1], pan, amp * vel * env));
-	Out.ar(out + speaker, sig.sum * 0.5 * amp * vel * env);
+	Out.ar(out + speaker, sig.sum * 0.2 * amp * vel * env);
 }).add;
 
 SynthDef(\nicMouthPerc4Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1, start=0, pan=0,
@@ -178,7 +178,7 @@ SynthDef(\nicMouthPerc4Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 				\bufnum, Pfunc({ |e| e[\smp].buffer }),
 				\rate, Pfunc({ |e| (snapToPool.(e[\smp].midiNote) - e[\smp].midiNote).midiratio }),
 				\pan, lanePan[lane],
-				\root, Pseq([0,-7].stutter(80), inf),
+				\root, Pseq([0,-7,-7,-4].stutter(80), inf),
 				\speaker, Pfunc({ 4.rand }),
 				\decay, 0.5,
 				\sustain, 0.1,
@@ -250,7 +250,7 @@ SynthDef(\nicMouthPerc4Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var level = m.accelMassFiltered.lincurve(0, 2.5 * sens, 0, 3, 7).round.asInteger.clip(0, 3);
-	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -25, 4, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -25, 6, -1);
 
 	if(amp < 23.neg, { amp = 110.neg });
 
