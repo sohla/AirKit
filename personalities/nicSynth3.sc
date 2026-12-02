@@ -48,10 +48,10 @@ m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
 SynthDef(\nicSynth3Voice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
-    attack=0.004, sustain=0.3, release=0.2, mr=1, moda=0.0, modf=0.1, suba=1.0|
+    attack=0.004, sustain=0.3, release=0.2, mr=1, moda=0.2, modf=0.1, suba=1.0|
 	var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);
 	var sig = PlayBuf.ar(2, bufnum,
-		rate: rate * BufRateScale.kr(bufnum),
+		rate: rate * BufRateScale.kr(bufnum) * 1,
 		startPos: start * BufFrames.kr(bufnum), loop: 0);
 	var sub = PlayBuf.ar(2, bufnum,
 		rate: rate * BufRateScale.kr(bufnum) * mr * LFCub.ar(modf, 1, moda,1),
@@ -110,7 +110,7 @@ SynthDef(\nicSynth3Verb, {
 			// \start, 0.0,
 			// \dur, 0.25,
 			\pan, Pwhite(-0.5, 0.5),
-			\attack, 0.02,
+			\attack, 0.01,
 			\decay, 0.1,
 			\sustain, 0.01,
 			// \release, 1.8,

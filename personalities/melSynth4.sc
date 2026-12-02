@@ -197,7 +197,7 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	var range = m.accelMassFiltered.lincurve(0, 1 * sens, 1, noteSets.wrapAt(m.com.scaleIdx ? 0).size, -2).asInteger;
 	var octave = m.gyroYFiltered.lincurve(-1.0, 1.0, 0, 4, 0).asInteger;
 	var gain = 0.5;
-	var quadSend = 1;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var quadSend = 0.4;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
 	var quadDecay = 0.89735449685714;
 
 	if(amp < 0.02, {amp = 0});
@@ -226,6 +226,6 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	// [d.sensors.rrateEvent.x, d.sensors.rrateEvent.y, d.sensors.rrateEvent.z];
 	// [d.sensors.accelEvent.x, d.sensors.accelEvent.y, d.sensors.accelEvent.z];
 	//  [ ((m.gyroZFiltered.fold(-0.5,0.5) * 2)+1) + (m.gyroYFiltered + 1)] - 2 * 0.5 ;
-	[m.gyroYFiltered];
-
+	// [m.gyroYFiltered];
+	[m.com.scaleIdx / 4];
 };

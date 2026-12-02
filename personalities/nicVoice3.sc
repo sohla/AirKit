@@ -63,9 +63,12 @@ var noteSets = [
 	[0-12,7,5,2,-2],
 	[2-12,5,7,0],
 
-	[1-12,5,8,0],
-	[0-12,5,-3,9],
-	[2-12,0,-2,5],
+	// [1-12,5,8,0],
+	// [0-12,5,-3,9],
+	// [2-12,0,-2,5],
+	[0,4,6,7,9]-11,
+	[0,5,9,11,12,14]-12,
+	[1,3,5,7,8,10]-10,
 ];
 
 
@@ -93,7 +96,7 @@ SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, fr
 	var sig = PlayBuf.ar(2, bufnum, rate: [lr, lr * 1.0017] - 0.02, startPos: start * BufFrames.kr(bufnum), loop: 0);
 	// var penv = EnvGen.kr(Env.new([0, 2], [0.27], '\hold'), gate);
 	var li = LocalIn.ar(2);
-	var tone = SinOsc.ar((freq.cpsmidi - 36).midicps, 0, 0.5) + li;
+	var tone = SinOsc.ar((freq.cpsmidi - 24).midicps, 0, 0.2) + li;
 	var fil = RLPF.ar(sig, freq, 0.1) + tone; 
 	// var verb = FreeVerb.ar(fil + sig, mix: 0.4, room: 0.9, damp: 0.2);
 	// LocalOut.ar(PitchShift.ar(verb,0.3,12.midiratio,0.007,0.3,1));
@@ -352,7 +355,7 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 
 	var start = m.accelMassFiltered.lincurve(0, 2 * sens, 0.0, 0.1,0);
 	var dur = m.accelMassFiltered.lincurve(0, 3 * sens, 0.5, 0.1,2);
-	var quadSend = 1;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var quadSend = 0.6;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
 	var quadDecay = 0.89735449685714;
 
 	if(amp < -38, { amp = -90; });
