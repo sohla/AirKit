@@ -25,9 +25,10 @@
 		"miniMoog2",
 		
 		// song
-		"melSynth3",
 		"melSynth4",
-		"melVoice3",
+		"melSynthVoice4",
+		"melSynth5",
+
 
 		// stillness
 		"piano4",

@@ -13,7 +13,7 @@ var noteSets = [
 	[0,5],
 	[-2,5]
 
-];
+] + 12;
 // var noteSets = [[0]];
 var noteOffset = 0;
 
@@ -119,7 +119,7 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 		m.accelMassFiltered.lincurve(0, 2 * sens, 0, 1, -4) * vol
 	};
 
-	m.com.scaleIdx = 2;
+	m.com.scaleIdx = m.com.scaleIdx ? 3;
 
 	group = Group.new;
 	fxBus = Bus.audio(s, 2);

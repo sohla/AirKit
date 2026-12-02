@@ -34,7 +34,7 @@ var noteSets = [
 
 // var noteSets = [[0]];
 
-var octaves = [-2,-1,0,1];			
+var octaves = [-1,0,1,2];			
 
 
 //------------------------------------------------------------
@@ -84,9 +84,9 @@ SynthDef(\nicSynth3Verb, {
 
 	group = Group.new;
 	fxBus = Bus.audio(s, 2);
-	verbSynth = Synth.tail(group, \nicSynth3Verb, [\in, fxBus, \out, 0, \mix, 0.2, \room, 2.83, \damp, 0.3, \amp, 1]);
+	verbSynth = Synth.tail(group, \nicSynth3Verb, [\in, fxBus, \out, 0, \mix, 0.3, \room, 2.83, \damp, 0.3, \amp, 1]);
 
-	m.com.scaleIdx = 0;
+	m.com.scaleIdx = m.com.scaleIdx ? 0;
 
 	samplesLib = folder.entries.collect({ |path|
 		var midiNote = noteToMidi.(path.fileNameWithoutExtension.split($_).last);
@@ -191,7 +191,7 @@ SynthDef(\nicSynth3Verb, {
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var move = m.accelMassFiltered.lincurve(0, 1.5 * sens, 1, noteSets.wrapAt(m.com.scaleIdx ? 0).size, 1);
-	var amp = m.accelMassFiltered.lincurve(0, 1.5 * sens, -60, -10, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 1.5 * sens, -60, -15, -1);
 	var step = m.gyroXFiltered.fold(-0.5,0.5).linlin(-0.5, 0.5, 0, octaves.size-1).floor;
 	var rel = m.accelMassFiltered.lincurve(0, 3 * sens, 3.1, 0.4, -2);
 

@@ -33,7 +33,6 @@
 		// song
 		"nicSynth3",
 		"nicVoice3",
-		"melSynth4",
 		
 		// stillness
 		"dulcimer3",

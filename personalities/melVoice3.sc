@@ -12,7 +12,7 @@ var noteSets = [
 	[2,5,7,-2],
 	[1,5,8],
 	[0,5,9],
-	[2,3,5,7]
+	[3,5,7]
 ];
 // var noteSets = [[0]];
 var noteOffset = 0;
@@ -34,7 +34,7 @@ SynthDef(\melVoice3Sampler, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0,
 	var sig = PlayBuf.ar(2, bufnum, rate: [lr, lr * 1.003], startPos: start * BufFrames.kr(bufnum), loop: 0);
 	var hs = RHPF.ar(sig, [6000,7000], 0.99,13).tanh;
 	var sub = SinOsc.ar(freq * 2, LFNoise2.ar(10,10), EnvGen.kr(Env.perc(0.1, release), gate) * 0.04);
-	sig = Pan2.ar(Mix.ar(hs[0] + sig[0] + sub), pan, amp * env);
+	sig = Pan2.ar(Mix.ar(hs[0] + sig[0] + sub), pan, amp * env * 0.5);
 	Out.ar(out, sig);
 }).add;
 
@@ -61,7 +61,7 @@ SynthDef(\melVoice3Verb, {|in=0, out=0, gate=1, release=2|
 	// var path = PathName("~/Downloads/alessioSamples/ahAirEveryPig.wav");
 	postf("loading sample : % \n", path.fileName);
 
-	m.com.scaleIdx = 2;
+	m.com.scaleIdx = m.com.scaleIdx ? 2;
 
 	group = Group.new;
 	fxBusA = Bus.audio(s, 2);

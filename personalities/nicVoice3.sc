@@ -64,8 +64,8 @@ var noteSets = [
 	[2-12,5,7,0],
 
 	[1-12,5,8,0],
-	[0-12,5,-3],
-	[2-12,0,-2],
+	[0-12,5,-3,9],
+	[2-12,0,-2,5],
 ];
 
 
@@ -88,7 +88,7 @@ m.gyroFilteredDecay = 0.7;
 //------------------------------------------------------------
 SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, freq=440,
 	attack=0.01, decay=0.1, sustain=0.3, release=3.2, gate=1|
-	var lr = rate * BufRateScale.kr(bufnum) * 0.5;
+	var lr = rate * BufRateScale.kr(bufnum) * 0.25;
 	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate,doneAction: 2);
 	var sig = PlayBuf.ar(2, bufnum, rate: [lr, lr * 1.0017] - 0.02, startPos: start * BufFrames.kr(bufnum), loop: 0);
 	// var penv = EnvGen.kr(Env.new([0, 2], [0.27], '\hold'), gate);
@@ -98,7 +98,7 @@ SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, fr
 	// var verb = FreeVerb.ar(fil + sig, mix: 0.4, room: 0.9, damp: 0.2);
 	// LocalOut.ar(PitchShift.ar(verb,0.3,12.midiratio,0.007,0.3,1));
 
-	Out.ar(out, fil + sig * amp * env);
+	Out.ar(out, fil + sig * amp * env * 0.5);
 }).add;
 
 SynthDef(\nicVoice3Verb, {
@@ -345,21 +345,22 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var move = m.accelMassFiltered.lincurve(0, 2 * sens, 1, noteSets.wrapAt(m.com.scaleIdx ? 0).size, 1);
-	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, -20, -10, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, -40, -10, -1);
 	var step = m.gyroXFiltered.fold(-0.5,0.5).linlin(-0.5, 0.5, 0, octaves.size-1).floor;
 	var rel = m.accelMassFiltered.lincurve(0, 3 * sens, 3.1, 0.4, -2);
+	var oct = (m.gyroYFiltered.fold(-0.5,0.5) * 2.0).linlin(-1.0, 1.0, 1, 4).floor;
 
 	var start = m.accelMassFiltered.lincurve(0, 2 * sens, 0.0, 0.1,0);
-	var dur = m.accelMassFiltered.lincurve(0, 3 * sens, 0.5, 0.2,-2);
-	var quadSend = 0.7;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
-	var quadDecay = 0.69735449685714;
+	var dur = m.accelMassFiltered.lincurve(0, 3 * sens, 0.5, 0.1,2);
+	var quadSend = 1;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var quadDecay = 0.89735449685714;
 
-	if(amp < -18, { amp = -90; });
+	if(amp < -38, { amp = -90; });
 
 	Pdef(m.ptn).set(\dur, dur);
 	Pdef(m.ptn).set(\range, move.asInteger);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
-	Pdef(m.ptn).set(\octave, 2);
+	Pdef(m.ptn).set(\octave, oct);
 	Pdef(m.ptn).set(\start, start);
 	Pdef(m.ptn).set(\release, rel);
 	
