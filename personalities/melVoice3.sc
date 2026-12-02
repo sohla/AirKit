@@ -61,7 +61,7 @@ SynthDef(\melVoice3Verb, {|in=0, out=0, gate=1, release=2|
 	// var path = PathName("~/Downloads/alessioSamples/ahAirEveryPig.wav");
 	postf("loading sample : % \n", path.fileName);
 
-	m.com.scaleIdx = 4;
+	m.com.scaleIdx = 2;
 
 	group = Group.new;
 	fxBusA = Bus.audio(s, 2);
@@ -156,7 +156,7 @@ SynthDef(\melVoice3Verb, {|in=0, out=0, gate=1, release=2|
 
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-	var dur = m.accelMassFiltered.lincurve(0, 2 * sens,0.4,0.02,-3);
+	var dur = m.accelMassFiltered.lincurve(0, 1 * sens,0.4,0.02,-3);
 	var start = m.gyroXFiltered.lincurve(0.0,1.0,0.1,0.9,0);
 	var amp = m.accelMassFiltered.lincurve(0, 2 * sens,0,1,-8);
 	var rate= m.accelMass.linlin(0, 2 * sens,0,2);

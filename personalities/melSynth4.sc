@@ -17,8 +17,8 @@ var noteSets = [
 // var noteSets = [[0]];
 var noteOffset = 0;
 
-m.accelMassFilteredAttack = 0.5;
-m.accelMassFilteredDecay = 0.1;
+m.accelMassFilteredAttack = 0.9;
+m.accelMassFilteredDecay = 0.9;
 m.rrateMassFilteredAttack = 0.99;
 m.rrateMassFilteredDecay = 0.6;
 m.gyroFilteredAttack = 0.8;
@@ -119,7 +119,7 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 		m.accelMassFiltered.lincurve(0, 2 * sens, 0, 1, -4) * vol
 	};
 
-	m.com.scaleIdx = 0;
+	m.com.scaleIdx = 2;
 
 	group = Group.new;
 	fxBus = Bus.audio(s, 2);

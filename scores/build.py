@@ -153,23 +153,26 @@ h1{margin:0;font-size:40pt;line-height:1.05}
 footer{margin-top:auto;display:flex;justify-content:space-between;font-size:9pt;color:#777}
 """
 
-PER_PAGE = 5
+PER_PAGE = 3
 
 def setlist(pieces, stamp):
     e = html.escape
-    total = next((r.get("time") for r in pieces if r["piece"].lower() == "total time"), "")
     cues = [r for r in pieces if r["piece"].lower() != "total time"]
     chunks = [cues[i:i + PER_PAGE] for i in range(0, len(cues), PER_PAGE)]
+    pfbox = lambda r, p: (f'<div class="box" style="--ink:{INK[p]}"><div class="who">{p.capitalize()}</div><div class="pf">'
+                          + ("".join(f"<span>{e(n)}</span>" for n in re.split(r"[\s,]+", get(r, "mapping", p)) if n) or "<span class=none>—</span>")
+                          + '</div></div>')
     pages = ""
     for n, chunk in enumerate(chunks):
         rows = "".join(f'''<div class="cue">
-    <div class="head"><span class="num">{i + 1 + n * PER_PAGE}</span><h2>{e(r["piece"])}</h2><span class="mins">{e(r.get("time", ""))}{" min" if r.get("time") else ""}</span></div>
+    <div class="head"><span class="num">{i + 1 + n * PER_PAGE}</span><h2>{e(r["piece"])}</h2></div>
     <p>{e(r.get("what happens", ""))}</p>
-    <div class="lines"></div>
+    {f'<p class="note"><b>Notes</b> {e(r["notes"])}</p>' if r.get("notes") else ""}
+    <div class="boxes">{pfbox(r, "mel")}{pfbox(r, "nic")}</div>
   </div>''' for i, r in enumerate(chunk))
         pages += f'''<section class="sheet">
-  <header><span>Beyond the Bones · <b>Set list</b></span><span>{f"Total {e(total)} min" if total else ""}</span></header>
-  {rows}
+  <header><span>Beyond the Bones · <b>Set list</b></span></header>
+  <div class="cues" style="grid-template-rows:repeat({PER_PAGE},1fr)">{rows}</div>
   <footer><span>page {n + 1} of {len(chunks)}</span><span>score sheet {stamp}</span></footer>
 </section>'''
     return pages
@@ -180,13 +183,19 @@ SETLIST_CSS = """
 body{margin:0;font-family:"Atkinson Hyperlegible",Verdana,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sheet{width:210mm;height:297mm;padding:12mm 15mm 10mm;display:flex;flex-direction:column;gap:4mm;page-break-after:always;overflow:hidden}
 header{display:flex;justify-content:space-between;font-size:12pt;color:#444;border-bottom:1mm solid #111;padding-bottom:2mm}
-.cue{flex:1;display:flex;flex-direction:column;gap:1.5mm;min-height:0;border-bottom:0.4mm solid #999;padding-bottom:3mm}
+.cues{flex:1;display:grid;gap:4mm;min-height:0}
+.cue{display:flex;flex-direction:column;gap:1.5mm;min-height:0;border-bottom:0.4mm solid #999;padding-bottom:3mm}
 .head{display:flex;align-items:baseline;gap:4mm}
 .num{font-size:14pt;font-weight:700;color:#777;width:8mm}
 h2{margin:0;font-size:18pt;flex:1}
-.mins{font-size:14pt;font-weight:700}
 .cue p{margin:0 0 0 12mm;font-size:11pt;color:#333;min-height:4mm}
-.lines{flex:1;margin-left:12mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent 7.6mm,#ccc 7.6mm,#ccc 8mm)}
+.cue p.note{min-height:0;color:#111}
+.note b{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:#555;margin-right:2mm}
+.boxes{flex:1;margin-left:12mm;display:flex;gap:4mm;min-height:0}
+.box{flex:1;border:0.5mm solid var(--ink);border-radius:2mm;padding:2mm 3mm;display:flex;flex-direction:column;gap:1mm;min-width:0}
+.who{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--ink)}
+.pf{display:flex;flex-wrap:wrap;gap:0.5mm 4mm;font-size:13pt;font-weight:700}
+.none{color:#999}
 footer{display:flex;justify-content:space-between;font-size:9pt;color:#777}
 """
 

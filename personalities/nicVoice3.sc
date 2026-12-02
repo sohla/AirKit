@@ -359,7 +359,7 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	Pdef(m.ptn).set(\dur, dur);
 	Pdef(m.ptn).set(\range, move.asInteger);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
-	Pdef(m.ptn).set(\octave, octaves[step.asInteger]);
+	Pdef(m.ptn).set(\octave, 2);
 	Pdef(m.ptn).set(\start, start);
 	Pdef(m.ptn).set(\release, rel);
 	
