@@ -22,6 +22,14 @@ var midiNext = [36,37,38,39,68,69,70,71];
 var midiMute = [44,45,46,47,76,77,78,79];
 // scaleIdx 0-4, shared by every personality (m.com.scaleIdx).
 var midiScale = [48,49,50,51,80];
+
+// Launchpad Mini MK3 pad colours. Painted when a stick comes online, and
+// again only when its mute or the scale changes - prev / next send nothing.
+var lpOut;
+var lpPad;
+var lpColour;
+var lpPaintStick;
+var lpPaintScale;
 var labels;
 var z;
 
@@ -101,6 +109,7 @@ var mainView = VLayout(
 var shutdown = {
 	midiCC.free;
 	midiNote.free;
+	lpPad !? { (midiPrev ++ midiNext ++ midiMute ++ midiScale).do { |n| lpPad.(n, 0) } };
 	s.quit({
 		0.exit;
 	});
@@ -179,6 +188,33 @@ s.waitForBoot({
 			midiMute.indexOf(num) !? { |i| stickFor.(i) !? { |d| here.sendMsg(if(d.enabled, "/airkit/mute", "/airkit/unmute"), d.port) } };
 		});
 	});
+
+	// velocity = palette colour; MIDI channel 1 static, 3 pulsing. Dim = bright + 2.
+	lpColour = { |col, dim = false|
+		var hsv = col.asHSV;
+		var hues = [[0, 5], [0.08, 9], [0.16, 13], [0.33, 21], [0.5, 37], [0.66, 45], [0.83, 53], [1, 5]];
+		var idx = if(hsv[1] < 0.2, 3, { hues.minItem({ |p| (p[0] - hsv[0]).abs })[1] });
+		if(dim, idx + 2, idx)
+	};
+	lpPad = { |note, vel, chan = 0| note !? { lpOut !? { |o| o.noteOn(chan, note, vel) } } };
+	lpPaintStick = { |d, muted|
+		var i = d.index - 1;
+		var c = lpColour.(d.color);
+		lpPad.(midiPrev[i], c);
+		lpPad.(midiNext[i], c);
+		if(muted, { lpPad.(midiMute[i], 5, 2) }, { lpPad.(midiMute[i], c) });
+	};
+	lpPaintScale = { |sel| midiScale.do { |n, i| lpPad.(n, if(i == sel, 3, 1)) } };
+
+	lpOut = MIDIOut.newByName("Launchpad Mini MK3", "LPMiniMK3 MIDI In", false);
+	lpOut !? { |o| o.latency = 0 };
+	(midiPrev ++ midiNext ++ midiMute).do { |n| lpPad.(n, 0) };
+	lpPaintScale.(nil);
+
+	OSCdef(\lpAddDevice, { |msg| topEnvironment[\devices].at(msg[1].asInteger) !? { |d| lpPaintStick.(d, d.enabled.not) } }, '/airkit/addDevice');
+	OSCdef(\lpMute, { |msg| topEnvironment[\devices].at(msg[1].asInteger) !? { |d| lpPaintStick.(d, true) } }, '/airkit/mute');
+	OSCdef(\lpUnmute, { |msg| topEnvironment[\devices].at(msg[1].asInteger) !? { |d| lpPaintStick.(d, false) } }, '/airkit/unmute');
+	OSCdef(\lpScale, { |msg| lpPaintScale.(msg[1].asInteger.clip(0, 4)) }, '/airkit/scaleIdx');
 
 	visualCore.latency = s.latency;
 
