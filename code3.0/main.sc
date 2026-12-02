@@ -14,6 +14,14 @@ var hdmiRect;
 var specsView;
 
 var midiCC;
+var midiNote;
+
+// MIDI note numbers. Prev / next / mute : one per stick ID 1-8, nil = unused.
+var midiPrev = [40,41,42,43,72,73,74,75];
+var midiNext = [36,37,38,39,68,69,70,71];
+var midiMute = [44,45,46,47,76,77,78,79];
+// scaleIdx 0-4, shared by every personality (m.com.scaleIdx).
+var midiScale = [48,49,50,51,80];
 var labels;
 var z;
 
@@ -92,6 +100,7 @@ var mainView = VLayout(
 
 var shutdown = {
 	midiCC.free;
+	midiNote.free;
 	s.quit({
 		0.exit;
 	});
@@ -157,6 +166,18 @@ s.waitForBoot({
 	midiCC = MIDIFunc.cc({|...args|
 		// args[1].postln;
 		NetAddr.new("127.0.0.1", 57120).sendMsg(format("/airkit/cc/%",args[1]), args[0]);
+	});
+
+	// Sends the same OSC as the prev / next / title buttons, so every view follows.
+	midiNote = MIDIFunc.noteOn({ |vel, num|
+		var here = NetAddr.new("127.0.0.1", 57120);
+		var stickFor = { |i| topEnvironment[\devices].detect({ |d| d.index == (i + 1) }) };
+		if(vel > 0, {
+			midiScale.indexOf(num) !? { |i| here.sendMsg("/airkit/scaleIdx", i) };
+			midiPrev.indexOf(num) !? { |i| stickFor.(i) !? { |d| d.personality = d.personality - 1; here.sendMsg("/airkit/loadPersonality", d.port, d.personality) } };
+			midiNext.indexOf(num) !? { |i| stickFor.(i) !? { |d| d.personality = d.personality + 1; here.sendMsg("/airkit/loadPersonality", d.port, d.personality) } };
+			midiMute.indexOf(num) !? { |i| stickFor.(i) !? { |d| here.sendMsg(if(d.enabled, "/airkit/mute", "/airkit/unmute"), d.port) } };
+		});
 	});
 
 	visualCore.latency = s.latency;

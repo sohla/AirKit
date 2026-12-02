@@ -408,6 +408,11 @@ OSCdef(\airkitUnmute, { |msg|
     if(d.notNil and: { d.enabled.not }, { d.enabled = true; reLoadPersonality.(d.port, d.personality) });
 }, '/airkit/unmute');
 
+// Public, so MIDI, the panel or the webapp can all set it. Personalities only read it.
+OSCdef(\airkitScaleIdx, { |msg|
+    com.scaleIdx = msg[1].asInteger.clip(0, 4);
+}, '/airkit/scaleIdx');
+
 // OSCFunc({ |msg, time, addr, recvPort|
 //     NetAddr.new("127.0.0.1", 57120).sendMsg("/airkit/personalityName", msg[1], ~devices.at(msg[1]).name);
 // },'/airkit/getPersonalityName', NetAddr("127.0.0.1", NetAddr.langPort));
