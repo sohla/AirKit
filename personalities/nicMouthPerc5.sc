@@ -17,7 +17,6 @@ var beat = 0.085 ;
 var pool = [0, 3, 5, 7, 10];
 
 var laneSplits = [55, 72];
-var laneY = [0.5, 0, -0.5];
 var lanePan = [0, -0.3, 0.3];
 
 var grids = [
@@ -81,7 +80,7 @@ SynthDef(\nicMouthPerc5, { |out = 0, bufnum = 0, amp = 0.3, vel = 1, rate = 1, s
 }).add;
 
 SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1, start=0, pan=0,
-    attack=0.002, sustain=0.2, release=1.2, freq=440, fromFreq=440, slide=0.1, subamp = 0.9|
+    attack=0.002, sustain=0.2, release=1.2, freq=440, fromFreq=440, slide=0.1, subamp = 0.4|
 	var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);
 	var glideRate = XLine.kr(fromRate, rate, slide);
 	var glideFreq = XLine.kr(fromFreq, freq, slide);
@@ -89,44 +88,14 @@ SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 		rate: glideRate * BufRateScale.kr(bufnum) * [1, 1.007],
 		startPos: start * BufFrames.kr(bufnum), loop: 0);
 	var tone = SinOsc.ar(glideFreq * [1,1.006] * 0.5 * LFCub.ar(1 * amp * 0.5,0, 0.1 * amp, 2), 0, subamp);
-	var mix = (sig + tone) * amp * env * 0.75;
+	var mix = (sig + tone) * amp * env * 0.5;
 	Out.ar(out, mix);
 }).add;
 
 //------------------------------------------------------------
-~vdef.(\splotch, { |ev, c|
-	var mod = ev[\modulation] ? ();
-	var lumps = mod[\lumps] ? [];
-	var drops = mod[\drops] ? [];
-	var bleed = mod[\bleed] ? 2;
-	var bleedGrow = mod[\bleedGrow] ? 0.15;
-	var bleedAlpha = mod[\bleedAlpha] ? 0.3;
-	var n = ev[\numPoints] ? 48;
-	var blob = { |pos, r| Array.fill(n, { |i| var a = i / n * 2pi; pos + Polar(r * (1 + lumps.sum({ |l| l[1] * sin((a * l[0]) + l[2]) })), a).asPoint }) };
-	bleed.do({ |j| c[\render].(blob.(c[\pos], c[\size] * (1 + ((bleed - j) * bleedGrow))), 1, bleedAlpha / (bleed - j)) });
-	c[\render].(blob.(c[\pos], c[\size]), 1, 1);
-	drops.do({ |d| c[\render].(blob.(c[\pos] + Polar(c[\size] * d[1], d[0]).asPoint, c[\size] * d[2]), 1, 1) });
-	nil
-});
-
 //------------------------------------------------------------
 ~init = ~init <> {
 	var solo = nil;
-	var looks = (
-		'nic_07_g2':  (hue: 0.98, sat: 0.85, val: 0.70, alpha: 0.85, scale: 1.5, spread: 1.25, lump: 0.25, drops: 2, bleed: 3),
-		'nic_09_g2':  (hue: 0.03, sat: 0.90, val: 0.80, alpha: 0.85, scale: 1.4, spread: 1.30, lump: 0.30, drops: 3, bleed: 3),
-		'nic_11_b2':  (hue: 0.08, sat: 0.90, val: 0.90, alpha: 0.80, scale: 1.3, spread: 1.20, lump: 0.20, drops: 1, bleed: 2),
-		'nic_10_c4':  (hue: 0.13, sat: 0.85, val: 0.90, alpha: 0.80, scale: 1.0, spread: 1.20, lump: 0.25, drops: 3, bleed: 2),
-		'nic_12_c#4': (hue: 0.30, sat: 0.70, val: 0.70, alpha: 0.80, scale: 1.0, spread: 1.15, lump: 0.15, drops: 2, bleed: 2),
-		'nic_13_e4':  (hue: 0.45, sat: 0.80, val: 0.70, alpha: 0.80, scale: 0.9, spread: 1.25, lump: 0.30, drops: 4, bleed: 2),
-		'nic_14_f#4': (hue: 0.55, sat: 0.85, val: 0.85, alpha: 0.80, scale: 0.9, spread: 1.20, lump: 0.20, drops: 2, bleed: 2),
-		'nic_15_c5':  (hue: 0.62, sat: 0.85, val: 0.85, alpha: 0.75, scale: 0.8, spread: 1.30, lump: 0.25, drops: 5, bleed: 1),
-		'nic_17_d#5': (hue: 0.70, sat: 0.75, val: 0.80, alpha: 0.75, scale: 0.8, spread: 1.20, lump: 0.15, drops: 3, bleed: 1),
-		'nic_08_f5':  (hue: 0.78, sat: 0.70, val: 0.85, alpha: 0.75, scale: 0.7, spread: 1.25, lump: 0.30, drops: 4, bleed: 1),
-		'nic_06_f#5': (hue: 0.85, sat: 0.80, val: 0.90, alpha: 0.75, scale: 0.7, spread: 1.20, lump: 0.20, drops: 6, bleed: 1),
-		'nic_05_d6':  (hue: 0.92, sat: 0.65, val: 0.95, alpha: 0.70, scale: 0.6, spread: 1.30, lump: 0.25, drops: 5, bleed: 1),
-		'default':    (hue: 0.00, sat: 0.00, val: 0.30, alpha: 0.80, scale: 1.0, spread: 1.20, lump: 0.20, drops: 2, bleed: 2)
-	);
 
 	var findClosestDulcimer = { |targetMidi|
 		var closest = dulcimerLib.minItem({ |sample| (sample.midiNote - targetMidi).abs });
@@ -147,7 +116,7 @@ SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 		var gap = (~echoGap ? 3) * beat;
 		var feedback = ~echoFeedback ? 0.8;
 		var echoMax = ~echoMax ? 12;
-		~type = \customVisualEvent;
+		~type = \note;
 		currentEnvironment.play;
 		if(dulcimerLib.size > 0, {
 			note = dulcimerNotes.wrapAt(dulcimerStep) + (~root ? 0);
@@ -170,7 +139,7 @@ SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 		var midiNote = noteToMidi.(stem.split($_).last.toUpper);
 		var buffer = Buffer.read(s, path.fullPath, action: { |buf| postf("buffer alloc [%] \n", buf) });
 		postf("loading mouth perc : % (midi %) \n", stem, midiNote);
-		(name: stem, buffer: buffer, midiNote: midiNote, look: looks[stem.asSymbol] ?? { looks[\default] })
+		(name: stem, buffer: buffer, midiNote: midiNote)
 	});
 
 	lanes = [
@@ -204,23 +173,6 @@ SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 				\echoGap, 2,
 				\echoFeedback, 0.5,
 				\echoMax, 6,
-				\shape, \splotch,
-				\fill, false,
-				\look, Pfunc({ |e| e[\smp][\look] }),
-				\sx, Pfunc({ |e| ((e[\step] + 0.5) / 16 * 1.8) - 0.9 + 0.03.rand2 }),
-				\ex, Pkey(\sx),
-				\sy, Pfunc({ laneY[lane] + 0.08.rand2 }),
-				\ey, Pkey(\sy),
-				\startSize, Pfunc({ |e| e[\vel].value * 40 * e[\look][\scale] }),
-				\endSize, Pfunc({ |e| e[\startSize] * e[\look][\spread] }),
-				\startWidth, 1,
-				\endWidth, 1,
-				// \startColor, Pfunc({ |e| var k = e[\look]; Color.hsv(k[\hue], k[\sat], k[\val], k[\alpha]) }),
-				// \endColor, Pfunc({ |e| var k = e[\look]; Color.hsv(k[\hue], k[\sat], k[\val] * 0.7, 0.0) }),
-				\startColor, Color.white,
-				\endColor, Color.black.alpha_(0),
-				\modulation, Pfunc({ |e| var k = e[\look]; (amp: 0, bleed: k[\bleed], lumps: Array.fill(3, { |i| [i + 2, rrand(0.0, k[\lump]), 2pi.rand] }), drops: Array.fill(rrand(0, k[\drops]), { [2pi.rand, rrand(1.2, 2.2), rrand(0.08, 0.25)] })) }),
-				\duration, beat * 2,
 
 				\args, #[],
 			)
@@ -278,7 +230,6 @@ SynthDef(\nicMouthPerc5Dulcimer, {|out=0, bufnum=0, amp=0.2, rate=1, fromRate=1,
 	trail = (amp.dbamp * vol) + ((trail - (amp.dbamp * vol)) * exp(log(0.001) * dt / if((amp.dbamp * vol) > trail, trailLagUp, trailLagDown)));
 	lastTick = now;
 
-	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\level, level);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
 };

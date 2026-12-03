@@ -62,13 +62,6 @@ SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gat
 }).add;
 
 //------------------------------------------------------------
-~vdef.(\orbitCircle, { |ev, c|
-	var orbit = (ev[\modulation] ? ())[\orbit] ? 0;
-	c[\draw].(\square, (pos: c[\pos] + (orbit @ 0)));
-	nil
-});
-
-//------------------------------------------------------------
 ~init = ~init <> {
 	group = Group.new;
 	patternBus = Bus.audio(s, 2);
@@ -95,21 +88,6 @@ SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gat
 			\dur,  Pkey(\div).reciprocal * 0.5,
 			\pan, Pwhite(-0.2, 0.2),
 
-			\type, \customVisualEvent,
-			\shape, \orbitCircle,
-			\fill, true,
-			\sy, 0.1,
-			\ey, Pkey(\sy),
-			\cyc, Plazy({ var ph = 0; Pfunc({ |e| ph = (ph + (e[\dur] * (e[\orbitSpeed] ? 0.25))).wrap(0, 1) }) }),
-			\rotation, Pfunc({ |e| (e[\cyc] * 2pi) - 0.5pi }),
-			\modulation, Pfunc({ |e| (orbit: (e[\orbitSize] ? 400) * 0.5, amp: 0) }),
-			\startSize, Pkey(\amp) * 200,
-			\endSize, Pkey(\amp) * 400,
-			\startColor, Color.new(0.6, 1.0, 0.8),
-			\endColor, Color.new(0.1, 0.4, 0.6).alpha_(0.0),
-			\startWidth, 3,
-			\endWidth, 0.4,
-			\duration, Pkey(\dur) * 4,
 			\func, Pfunc({|e| ~onEvent.(e)}),
 
 			\args, #[],
@@ -166,8 +144,8 @@ SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gat
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var idx = m.accelMassFiltered.lincurve(0, 7.5 * sens, 0, divs.size - 1, -2).round.asInteger.clip(0, divs.size - 1);
-	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -35, -5, -1);
-	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 6, 10, 1).asInteger;
+	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -35, -10, -1);
+	var octave = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 7, 10, 1).asInteger;
 
 	var ffreq = m.accelMassFiltered.lincurve(0, 2.0 * sens, 200, 700, -2);
 	var ffreq2 = ((d.sensors.gyroEvent.y / pi).fold(-0.5, 0.5) * 2).lincurve(0.0, 1.0, 1, 14, 1);
@@ -176,8 +154,6 @@ SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gat
 	var droneAmp = m.accelMassFiltered.lincurve(0, 2.0 * sens, -32, -10, -1);
 	// var droneFfreq = 30;//m.accelMassFiltered.lincurve(0, 1.0 * sens, 500, 3000, 2);
 	var droneFfreq = ((d.sensors.gyroEvent.y / pi).fold(-0.5, 0.5) * 2).lincurve(0.0, 1.0, 200, 3000, 1);
-	var orbitSize = 800;
-	var orbitSpeed = 0.1;
 	var rotRate = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).linexp(-1.0, 1.0, 0.02, 0.15);
 	var stereoQuadSpread = 0.25 * 0.25;
 
@@ -189,15 +165,12 @@ SynthDef(\multiBeat1_2DroneVerb, {|in=0, out=0, mix=0.3, room=0.8, damp=0.4, gat
 	amp = amp - octave.lincurve(6, 10, 0, 7, 2);
 	if(droneAmp < 30.neg, { droneAmp = 120.neg });
 
-	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\octave, octave);
 	Pdef(m.ptn).set(\amp, amp.dbamp * vol);
 	Pdef(m.ptn).set(\ffreq, ffreq * ffreq2);
 	Pdef(m.ptn).set(\attack, 0.0003);
 	Pdef(m.ptn).set(\release, rel);
-	Pdef(m.ptn).set(\orbitSize, orbitSize);
-	Pdef(m.ptn).set(\orbitSpeed, orbitSpeed);
 
 	patternVerb !? { |x| x.set(\rotRate, rotRate, \stereoQuadSpread, stereoQuadSpread) };
 

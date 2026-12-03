@@ -25,13 +25,13 @@ m.gyroFilteredAttack = 0.8;
 m.gyroFilteredDecay = 0.4;
 
 //------------------------------------------------------------
-SynthDef(\melSynth4Bass, {|out=0, freq=65, amp=0, cutoff=300, drive=1, glide=0.12, gate=1|
+SynthDef(\melSynth4Bass, {|out=0, freq=65, amp=0, cutoff=300, drive=1, glide=0.12, gate=1, pan=0|
 	var env = EnvGen.kr(Env.asr(0.3, 1, 2), gate, doneAction: 2);
 	var f = freq.lag(glide);
 	var osc = Mix([Saw.ar(f * [1, 1.004], 0.35).sum, SinOsc.ar(f * 0.5, 0, 0.7), Pulse.ar(f, 0.3, 0.15)]);
 	var sig = RLPF.ar(osc, cutoff.lag(0.1).clip(40, 4000), 0.6);
 	sig = LeakDC.ar((sig * drive).tanh);
-	Out.ar(out, Pan2.ar(sig, 0, amp.lag(0.1) * env));
+	Out.ar(out, Pan2.ar(sig, pan, amp.lag(0.1) * env));
 }).add;
 
 SynthDef(\melSynth4Verb, {
@@ -130,25 +130,12 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 
 	Pdef(m.ptn,
 		Pbind(
-			\type, \customVisualEvent,
 			\amp, 0,
 			\legato, 0.01,
 			\baseNote, 36,
 			\midinote, Pn(Plazy({ |e| var set = noteSets.wrapAt(m.com.scaleIdx ? 0); Pseq(Array.fill(e[\range] ? 1, { |i| set.wrapAt(i) }) + noteOffset + (e[\baseNote] ? 36), 1) })),
 			\pitch, Pfunc({ |e| bass !? { bass.set(\freq, e[\midinote].midicps) }; 1 }),
 			\audible, Pfunc({ if(level.() > 0.02, 1, { Rest(0) }) }),
-
-			\shape, \circle,
-			\duration, 3.6,
-			\sx, 1.neg + Pfunc({|e| e.octave * 0.02}),
-			\sy, 1.5 - Pfunc({|e| (e[\midinote] - e[\baseNote]).midiratio * 0.75}),
-			\startSize, Pfunc({ level.() * 50 }),
-			\endSize, Pfunc({ level.() * 1.4 }),
-			\ex, Pkey(\sx),
-			\ey, Pkey(\sy),
-			\startWidth, 80,
-			\endWidth, 30,
-			\rotation, pi.half,
 		)
 	);
 	Pdef(m.ptn).play(quant:0.125);
@@ -196,7 +183,7 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	var drive = m.rrateMassFiltered.linlin(0, 1 * sens, 1, 3);
 	var range = m.accelMassFiltered.lincurve(0, 1 * sens, 1, noteSets.wrapAt(m.com.scaleIdx ? 0).size, -2).asInteger;
 	var octave = m.gyroYFiltered.lincurve(-1.0, 1.0, 0, 4, 0).asInteger;
-	var gain = 0.5;
+	var gain = 0.8;
 	var quadSend = 0.4;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
 	var quadDecay = 0.89735449685714;
 
@@ -206,10 +193,10 @@ SynthDef(\melSynth4Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	verbSynth !? { |x| x.set(\quadSend, quadSend) };
 	quadVerb !? { |x| x.set(\decay, quadDecay) };
 
-	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\dur, dur);
 	Pdef(m.ptn).set(\range, range);
 	Pdef(m.ptn).set(\octave, octave);
+	Pdef(m.ptn).set(\pan, -1);
 
 };
 

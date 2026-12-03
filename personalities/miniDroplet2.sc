@@ -30,18 +30,20 @@ SynthDef(\miniDroplet2, {
 	Out.ar(out, sig * amp);
   	DetectSilence.ar(sig, doneAction: 2);
     // Out.ar(out, PanAz.ar(2, sig, pan, 1, 2, 0.8) * amp);
-    Out.ar(out, Pan2.ar(sig, pan) * amp);
+    // Out.ar(out, Pan2.ar(sig, pan) * amp);
     // Out.ar(out, Mix.ar(sig) * amp);
 }).add;
 
 SynthDef(\miniDroplet2Verb, {
-    |in=0, out=0, mix=0.2, room=0.83, damp=0.5, amp=1, gate=1, release=0.5, quadOut=0, quadSend=0|
+    |in=0, out=0, verbOut=2, mix=0.2, room=0.83, damp=0.5, amp=1, gate=1, release=0.5, quadOut=0, quadSend=0|
 	var sig = In.ar(in, 2);
 	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
+	var wet;
 	Out.ar(quadOut, sig * quadSend.lag(0.1));
-	sig = FreeVerb2.ar(sig[0], sig[1], mix, room.clip(0, 0.95), damp);
-	sig = LeakDC.ar(sig);
-	Out.ar(out, sig * env * amp);
+	// sig = FreeVerb2.ar(sig[0], sig[1], mix, room.clip(0, 0.95), damp);
+	wet = LeakDC.ar(FreeVerb2.ar(sig[0], sig[1], 1, room.clip(0, 0.95), damp)) * mix;
+	Out.ar(out, sig * (1 - mix) * env * amp);
+	Out.ar(verbOut, wet.reverse * env * amp);
 }).add;
 
 SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
@@ -57,7 +59,7 @@ SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 
 	var tankdelays1 = [0.030509727495716, 0.14169550754343, 0.089244313027116, 0.10628003091294];
 	var outdelaysL = [0.0089378717113, 0.099929437854911, 0.064278754074124, 0.067067638856221, 0.066866032727395, 0.0062833910150869, 0.035818688888142];
 	var outdelaysR = [0.011861160579282, 0.12187090487551, 0.041262054366453, 0.089815530392124, 0.070931756325392, 0.011256342192803, 0.0040657235979974];
-	var wet;
+	var wet, quad;
 
 	decay = decay.clip(0, 0.999).lag(0.5);
 
@@ -107,7 +109,9 @@ SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 
 		])
 	];
 
-	Out.ar(out, ((wet * drywet) + ((src ++ [0, 0]) * (1 - drywet))) * env * amp);
+	quad = (wet * drywet) + ((src ++ [0, 0]) * (1 - drywet));
+	// Out.ar(out, quad * env * amp);
+	Out.ar(out, [quad[1] + quad[2], quad[0] + quad[3]] * 0.5.sqrt * env * amp);
 }).add;
 
 //------------------------------------------------------------
@@ -116,31 +120,10 @@ SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 
 	// m.com.bgColor = Color.black(0.3);
 
 
-	~vdef.(\bead, { |ev, c|
-		var mod = ev[\modulation] ? ();
-		var n = ev[\numPoints] ? 72;
-		var wob = mod[\wobble] ? 10;
-		var depth = mod[\depth] ? 0.2;
-		var maxLobes = mod[\maxLobes] ? 24;
-		var breathe = mod[\breathe] ? 6;
-		var taper = mod[\taper] ? 1.4;
-		var lobes = wob.explin(1, 14000, 0, maxLobes).round;
-		var ph = c[\now] * wob.min(breathe);
-		var par = { |p|
-			var s = p.wrap(0, 1);
-			if(s < 0.5, { 1 - (16 * (s - 0.25).squared) }, { (16 * (s - 0.75).squared) - 1 })
-		};
-		var sz = c[\size];
-		Array.fill(n, { |i|
-			var a = i / n * 2pi;
-			var r = sz * (1 + (depth * par.((lobes * i / n) + ph)));
-			c[\pos] + ((cos(a) * r.neg) @ (sin(a) * sin(a * 0.5).abs.pow(taper) * r))
-		})
-	});
 	fxBus = Bus.audio(s, 2);
 	quadBus = Bus.audio(s, 2);
 	verbSynth = Synth.tail(group, \miniDroplet2Verb, [\in, fxBus, \out, 0, \mix, 0.2, \room, 0.3, \damp, 0.5, \quadOut, quadBus]);
-	quadVerb = Synth.tail(group, \miniDroplet2Quad, [\in, quadBus, \out, 0, \drywet, 1]);
+	quadVerb = Synth.tail(group, \miniDroplet2Quad, [\in, quadBus, \out, 2, \drywet, 1]);
 
 	Pdef(m.ptn,
 		Pbind(
@@ -172,49 +155,6 @@ SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 
 			\pan, Pwhite(-0.8, 0.8),
 
 			\amp, Pfunc({ |e| (e[\gestAmp] ? 0.12) * (e[\accent] ? 1.0) }),
-
-			\type, \customVisualEvent,
-			\shape, \bead,
-			\numPoints, 72,
-			\fill, false,//Pfunc({ |e| e[\step] == 0 }),
-			\rim, Pfunc({ |e| ((e[\step] ? 0) / (e[\div] ? 1) * 4 + 0.5).wrap(0, 4) }),
-			\sx, Pfunc({ |e| var f = e[\rim].frac; [f * 2 - 1, 1, 1 - (f * 2), -1][e[\rim].floor.asInteger] * 0.56 }),
-			\sy, Pfunc({ |e| var f = e[\rim].frac; [-1, f * 2 - 1, 1, 1 - (f * 2)][e[\rim].floor.asInteger] * -0.16 } * 5),
-			\ey, Pfunc({ |e| e[\sx] * (e[\decay] ? 0.3).explin(0.05, 1.9, 0.9, 0.85) * 10 }),
-			\ex, Pfunc({ |e| e[\sy] * (e[\decay] ? 0.3).explin(0.05, 1.9, 0.9, 0.35) }),
-
-			// \sx, 0.1,
-			// \sy, 0.4,
-			// \ey, -4.0,
-			// \ex, 0.1,
-
-			\xEnv, Pfunc({ Env([0, 1], [1], 3) }),
-			\yEnv, Pfunc({ Env([0, 1], [1], 3) }),
-			\rotation, Pfunc({ |e| (e[\rim].floor + 1) * 0.5pi * 0.3}),
-			\startSize, Pfunc({ |e| (e.use { ~freq.value }).explin(120, 1800, 50, 26) }),
-			\endSize, Pfunc({ |e| e[\startSize] * 0.35 }),
-			\sizeEnv, Pfunc({ Env([0, 1], [1], -4) }),
-			\startWidth, Pfunc({ |e| (e[\filterRQ] ? 1) * 5}),
-			\endWidth, 0.5,
-			\startColor, Color.new(0.3,0.3,1),
-
-			// \startColor, Pfunc({ |e|
-			// 	var f = e.use { ~freq.value };
-			// 	var fc = e[\filterFreq] ? 1500;
-			// 	var band = 1 / (1 + (((f / fc) - (fc / f)).squared / (e[\filterRQ] ? 1).squared)).sqrt;
-			// 	var lit = (e[\amp] ? 0.1).explin(0.003, 0.5, 0, 0.95) * band.linlin(0, 1, 0.35, 1);
-			// 	if(e[\step] == 0, {
-			// 		Color.new(1.0, 0.18, 0.62, lit)
-			// 	}, {
-			// 		Color.hsv(fc.explin(180, 4000, 0.56, 0.49), fc.explin(180, 4000, 0.95, 0.25), 1.0, lit)
-			// 	})
-			// }),
-			\endColor, Pfunc({ |e| e[\startColor].copy.alpha_(0) }),
-			\colorEnv, Pfunc({ Env([0, 1], [1], -4) }),
-			\duration, Pfunc({ |e| (e[\attack] ? 0.001) + (e[\decay] ? 0.3) * 4 }),
-			\modulation, Pfunc({ |e| (
-				wobble: e[\wobble] ? 2, depth: 0.2, maxLobes: 2, breathe: 3, taper: 1.4, amp: 0
-			) })
 		);
 	);
 
@@ -265,19 +205,18 @@ SynthDef(\miniDroplet2Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 
 	var e = m.accelMassFiltered;
 	var idx = e.lincurve(0, 2.0 * sens, 0, divs.size - 1, 1).round.asInteger.clip(0, divs.size - 1);
 	var pal = e.lincurve(0, 2.0 * sens, 1, notes.size, 1).round.asInteger.clip(1, notes.size);
-	var amp = e.lincurve(0.0, 0.2 * sens, -50, -1, -2);
+	var amp = e.lincurve(0.0, 0.2 * sens, -30, -0, -2);
 	
 	// var wob = e.lincurve(0, 3.0 * sens, 0.000001, 130, 28);
 	// var wob = 400;
 	var wob = ((d.sensors.gyroEvent.x / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 100, 400.0, -2);
 	var cut = m.rrateMassFiltered.linexp(0.0, 2.0 * sens, 180, 14000);
 	var ring = (d.sensors.gyroEvent.y / pi.half).lincurve(-1.0, 1.0, 0.05, 1.9, 2);
-	var oct = (d.sensors.gyroEvent.y.fold(-0.5,0.5) * 2.0).lincurve(-1.0, 1.0, 1, 5, 2).round.asInteger;
-	var quadSend = e.lincurve(0, 7.0 * sens, 0, 1, 5);
-	var quadDecay = 0.69735449685714;
-	if(amp < 39.neg, { amp = 120.neg });
+	var oct = (d.sensors.gyroEvent.y.fold(-0.5,0.5) * 2.0).lincurve(-1.0, 1.0, 3, 5, 2).round.asInteger;
+	var quadSend = 0.0;//e.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var quadDecay = 0.59735449685714;
+	if(amp < 22.neg, { amp = 120.neg });
 
-	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);
 	Pdef(m.ptn).set(\pal, pal);
 	Pdef(m.ptn).set(\octave, oct);

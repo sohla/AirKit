@@ -4,7 +4,7 @@ var fxBus;
 var verbSynth;
 
 var beat = 0.8;
-var divs = [1, 2, 6, 8];
+var divs = [2, 3, 6, 8];
 var notes = [2,4,0,-1,-3].stutter(4) + 24;
 
 m.accelMassFilteredAttack = 0.9;
@@ -98,7 +98,7 @@ SynthDef(\dropletVerb, {
 
 			\attack, 0.001,
 			\filterRQ, Pwhite(0.5, 1.5),
-			\pan, Pwhite(-0.8, 0.8),
+			\pan, -0.5,//Pwhite(-0.8, 0.8),
 
 			\amp, Pfunc({ |e| (e[\gestAmp] ? 0.12) * (e[\accent] ? 1.0) }),
 
@@ -188,15 +188,15 @@ SynthDef(\dropletVerb, {
 	var e = m.accelMassFiltered;
 	var idx = e.lincurve(0, 2.0 * sens, 0, divs.size - 1, 1).round.asInteger.clip(0, divs.size - 1);
 	var pal = e.lincurve(0, 2.0 * sens, 1, notes.size, 1).round.asInteger.clip(1, notes.size);
-	var amp = e.lincurve(0.0, 0.2 * sens, -50, -1, -2);
+	var amp = e.lincurve(0.0, 0.2 * sens, -30, 0, -2);
 	
 	// var wob = e.lincurve(0, 3.0 * sens, 0.000001, 130, 28);
 	// var wob = 400;
 	var wob = ((d.sensors.gyroEvent.x / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 100, 400.0, -2);
-	var cut = m.rrateMassFiltered.linexp(0.0, 2.0 * sens, 180, 14000);
-	var ring = (d.sensors.gyroEvent.y / pi.half).lincurve(-1.0, 1.0, 0.05, 1.9, 2);
-	var oct = (d.sensors.gyroEvent.y.fold(-0.5,0.5) * 2.0).lincurve(-1.0, 1.0, 1, 5, 2).round.asInteger;
-	if(amp < 39.neg, { amp = 120.neg });
+	var cut = 400;//m.rrateMassFiltered.linexp(0.0, 2.0 * sens, 180, 14000);
+	var ring = (d.sensors.gyroEvent.y / pi.half).lincurve(-1.0, 1.0, 0.002, 0.9, 2);
+	var oct = (d.sensors.gyroEvent.y.fold(-0.5,0.5) * 2.0).lincurve(-1.0, 1.0, 1, 6, 2).round.asInteger;
+	if(amp < 22.neg, { amp = 120.neg });
 
 	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\divIdx, idx);

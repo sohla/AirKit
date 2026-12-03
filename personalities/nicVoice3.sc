@@ -6,6 +6,7 @@ var fxBus;
 var verbSynth;
 var quadBus;
 var quadVerb;
+var rotPos = 0;
 
 //------------------------------------------------------------
 // The two recordings are each a RISING WHOLE TONE, not a single note:
@@ -89,8 +90,8 @@ m.gyroFilteredAttack = 0.7;
 m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
-SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, freq=440,
-	attack=0.01, decay=0.1, sustain=0.3, release=3.2, gate=1|
+SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, dryOut=0, dry=0.8, amp=1, rate=1, start=0, pos=0, freq=440,
+	attack=0.01, decay=0.1, sustain=0.3, release=3.2, gate=1, rotRate=0.1, width=1|
 	var lr = rate * BufRateScale.kr(bufnum) * 0.25;
 	var env = EnvGen.kr(Env.adsr(attack, decay, sustain, release), gate,doneAction: 2);
 	var sig = PlayBuf.ar(2, bufnum, rate: [lr, lr * 1.0017] - 0.02, startPos: start * BufFrames.kr(bufnum), loop: 0);
@@ -98,10 +99,15 @@ SynthDef(\nicVoice3Sampler, {|bufnum=0, out=0, amp=1, rate=1, start=0, pan=0, fr
 	var li = LocalIn.ar(2);
 	var tone = SinOsc.ar((freq.cpsmidi - 24).midicps, 0, 0.2) + li;
 	var fil = RLPF.ar(sig, freq, 0.1) + tone; 
+	var turn = pos + Sweep.kr(0, rotRate * 2);
+	var out2;
 	// var verb = FreeVerb.ar(fil + sig, mix: 0.4, room: 0.9, damp: 0.2);
 	// LocalOut.ar(PitchShift.ar(verb,0.3,12.midiratio,0.007,0.3,1));
 
-	Out.ar(out, fil + sig * amp * env * 0.5);
+	// Out.ar(out, fil + sig * amp * env * 0.5);
+	out2 = (fil + sig * amp * env * 0.5).collect(_.sum);
+	Out.ar(out, out2);
+	Out.ar(dryOut, PanAz.ar(4, out2, turn + (width.clip(0, 1) * 0.25 * [-1, 1])).sum * dry);
 }).add;
 
 SynthDef(\nicVoice3Verb, {
@@ -109,7 +115,8 @@ SynthDef(\nicVoice3Verb, {
 	var sig = In.ar(in, 2);
 	var env = EnvGen.kr(Env.asr(0.01, 1, release), gate, doneAction: 2);
 	Out.ar(quadOut, sig * quadSend.lag(0.1));
-	sig = FreeVerb2.ar(sig[0], sig[1], mix, room.clip(0, 0.95), damp);
+	// sig = FreeVerb2.ar(sig[0], sig[1], mix, room.clip(0, 0.95), damp);
+	sig = FreeVerb2.ar(sig[0], sig[1], 1, room.clip(0, 0.95), damp) * mix;
 	sig = LeakDC.ar(sig);
 	Out.ar(out, sig * env * amp);
 }).add;
@@ -254,7 +261,11 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 			\freq, Pfunc({ |e| midiOf.(e).midicps }),
 			// \start, 0.0,
 			// \dur, 0.25,
-			\pan, Pwhite(-0.5, 0.5),
+			// \pan, -1,//Pwhite(-0.5, 0.5),
+			\dryOut, 0,
+			\dry, 0.8,
+			\width, 0,
+			\pos, Pfunc({ |e| rotPos = (rotPos + ((e[\dur] ? 0.1) * (e[\rotRate] ? 0.1) * 2)).wrap(-1, 1) }),
 			\attack, 0.02,
 			\decay, 0.1,
 			\sustain, 0.01,
@@ -355,8 +366,9 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 
 	var start = m.accelMassFiltered.lincurve(0, 2 * sens, 0.0, 0.1,0);
 	var dur = m.accelMassFiltered.lincurve(0, 3 * sens, 0.5, 0.1,2);
-	var quadSend = 0.6;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var quadSend = 0.7;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
 	var quadDecay = 0.89735449685714;
+	var rotRate = 0.2;((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).linexp(-1.0, 1.0, 0.05, 0.4);
 
 	if(amp < -38, { amp = -90; });
 
@@ -366,6 +378,7 @@ SynthDef(\nicVoice3Quad, { |in = 0, out = 0, gate = 1, amp = 0.35, release = 6,
 	Pdef(m.ptn).set(\octave, oct);
 	Pdef(m.ptn).set(\start, start);
 	Pdef(m.ptn).set(\release, rel);
+	Pdef(m.ptn).set(\rotRate, rotRate);
 	
 	Pdef(m.ptn).set(\viewID, d.port);
 	verbSynth !? { |x| x.set(\quadSend, quadSend) };

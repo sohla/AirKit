@@ -4,9 +4,7 @@
 
 		// shhhh
 		"nicMouth1",
-		// "nicMouth2",
 		"nicMouth4",
-		"nicPrrr2",
 		"nicPrrr4",
 
 		// circling
@@ -20,7 +18,6 @@
 		// feet feet
 		"waves",
 		"violin2",
-		"nicMouthPerc",
 		"nicMouthPerc5",
 		"waves",
 
@@ -28,7 +25,6 @@
 		// conversation
 		"droplet",
 		"miniDroplet",
-		"miniDroplet2",
 
 		// song
 		"nicSynth3",
@@ -36,7 +32,6 @@
 		
 		// stillness
 		"dulcimer3",
-		"thunder",
 		"thunder4",
 	
 		// Concerto No. 1

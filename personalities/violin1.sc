@@ -121,7 +121,7 @@ SynthDef(\stereoSampler1, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fr
 	var start = m.gyroXFiltered.lincurve(0.0,1.0,0.02,0.4,-2);
 	var amp = m.accelMassFiltered.lincurve(0, 2.0 * sens,0,1,-2);
 	var rate= m.accelMass.linlin(0, 2 * sens,0,2);
-	var oct = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,7,3,3).floor;
+	var oct = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,8,3,3).floor;
 
 	if(amp < 0.03, {amp = 0});
 
@@ -130,7 +130,7 @@ SynthDef(\stereoSampler1, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fr
 	Pdef(m.ptn).set(\dur, dur);
 	Pdef(m.ptn).set(\rate, (17.neg).midiratio);
 
-	Pdef(m.ptn).set(\amp, amp * 2 * vol);
+	Pdef(m.ptn).set(\amp, amp * 3 * vol);
  	Pdef(m.ptn).set(\start, start.linlin(0,1,0.02,0.09));
 
 };

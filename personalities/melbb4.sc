@@ -15,26 +15,6 @@ var marimbaFolder = "~/Downloads/cotf_samples/African Marimba";
 var marimbaFilter = "Marimba ln f l1x";
 
 
-	var ev = (
-		type: \customVisualEvent,
-		amp: 0,
-		viewID: ~device.port,
-		shape: \circle,
-		fill: true,
-		rotate: 0,
-		startSize: 10,
-		endSize: 20,
-		duration: 1.0,
-		dur: 0.01,
-		startColor: Color.yellow.lighten(0.2).alpha_(0.8),
-		endColor: Color.green.darken(0.8).alpha_(0.1),
-		startWidth: 0.0,
-		endWidth: 1.0,
-		sx: 0,
-		sy: 0,
-		ex: 0.2,
-		ey: -0.3, 
-	);
 
 ~buffers;
 m.accelMassFilteredAttack = 0.99;
@@ -118,7 +98,6 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 			found = findClosestMarimba.(~marimbaNote);
 			(instrument: \melbb4Marimba, sendGate: false, bufnum: found[\buffer], rate: found[\rate] * 0.5, amp: ~amp * (~marimbaAmp ? 1) * 0.3, pan: ~pan).play;
 		});
-		ev.play;
   	});
 
 	Pdef(m.ptn,
@@ -188,7 +167,6 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 	var ud = m.accelMassFiltered.lincurve(0, 5.5 * sens,0,5,1).round;
 	var amp = m.accelMassFiltered.lincurve(0, 2.5 * sens,0.2,0.6,5);
 	var rate = m.gyroYFiltered.clip(-0.5,0.5).lincurve(-0.5,0.5,1,-1,-1).floor;
-	var time = TempoClock.beats;
 
 	Pdef(m.ptn).set(\divIdx, ud.asInteger.clip(0, divs.size - 1));
 	Pdef(m.ptn).set(\amp, amp * vol);
@@ -204,26 +182,6 @@ SynthDef(\melbb4Marimba, { |out = 0, bufnum = 0, amp = 0.5, rate = 1, start = 0,
 			Pdef(m.ptn).pause();
 		});
 	});
-	ev = (
-		type: \customVisualEvent,
-		amp: 0,
-		viewID: ~device.port,
-		shape: \hexagon,
-		fill: false,
-		rotate: 0,
-		startSize: 0,
-		endSize: 180,
-		duration: 0.3,
-		dur: 0.01,
-		startColor: Color.blue.lighten(0.8).alpha_(1),
-		endColor: Color.red.darken(0.9).alpha_(0.1),
-		startWidth: 1.0,
-		endWidth: ud.reciprocal * 30,
-		sx: 0,
-		sy: 0,
-		ex: sin(time * 2) * 0.1,
-		ey: cos(time * 2) * 0.1, 
-	);
 
 };
 

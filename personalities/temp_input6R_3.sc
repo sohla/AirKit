@@ -51,7 +51,7 @@ SynthDef(\miniMoogVoice6R_2, {
 	osc = Saw.ar([freq, freq * 1.004],1) + SinOsc.ar([freq-1, freq -1 * 0.005],0,1) + LFTri.ar([freq+1, freq * 1.004],0,1);
     filt = RLPF.ar(osc.tanh, filterFreq, fq).tanh;
     sig = filt * env * amp * 0.5;
-    sig = Pan2.ar(sig, pan);
+    sig = Pan2.ar(sig, pan)!4;
     Out.ar(0, sig.tanh);
 }).add;
 
@@ -139,7 +139,7 @@ SynthDef(\miniMoogVoice6R_2, {
 
 	if(amp < 0.005, { amp = 0 });
 
-	hold !? { hold.set(\freq, (notes[rt] + interval).midicps * 2, \amp, amp * vol, \filterFreq, ff) };
+	hold !? { hold.set(\freq, (notes[rt] + interval).midicps * 1, \amp, amp * vol, \filterFreq, ff) };
 
 };
 

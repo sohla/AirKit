@@ -3,8 +3,6 @@ var buffers;
 var synth;
 var bi = 0;
 var armed = true;
-var phase = 0;
-var lastNow = 0;
 var noteOn = { |amp = 0, rate = 1|
 	synth !? { synth.set(\gate, 0) };
 	synth = buffers !? { Synth(\nicPrrr2Loop, [\bufnum, buffers[bi], \amp, amp, \rate, rate, \gate, 1]) };
@@ -45,80 +43,6 @@ SynthDef(\nicPrrr2Loop, { |out = 0, bufnum = 0, amp = 0, rate = 1, gate = 1,
 	buffers = folder.files.select({ |p| p.extension.toLower == "wav" }).collect({ |p|
 		Buffer.read(s, p.fullPath)
 	});
-
-	~vdef.(\purrHair, { |ev, c|
-		var mod = ev[\modulation] ? ();
-		var modes = mod[\modes] ? 4;
-		var depth = mod[\depth] ? 0.12;
-		var vibHz = mod[\vibHz] ? 3;
-		var restAlpha = mod[\restAlpha] ? 0.15;
-		var spread = mod[\spread] ? 0.5;
-
-		var drive = m.accelMassFiltered;
-		var amp = drive.lincurve(0, 1.6, 0, 1, 2);
-		var rate = drive.linlin(0, 1.6, 1, 1.22);
-		var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
-		var sound = drive.lincurve(0, 0.6 * d.params.sensitivity.linexp(0, 1, 4, 0.25), 0, 1, 2) * vol;
-
-		var a = c[\posStart];
-		var b = c[\posEnd];
-		var now = c[\now];
-		var n = ev[\numPoints] ? 24;
-		var alpha = amp.linlin(0, 1, restAlpha, 1);
-
-		var buf = buffers !? { buffers[bi] };
-		var loop = if(buf.notNil and: { buf.numFrames.notNil }, { buf.duration }, { 1 });
-		var dt = (now - lastNow).clip(0, 0.25);
-
-		lastNow = now;
-		phase = (phase + (rate * dt / loop.max(0.1))).wrap(0, 1);
-
-		if(sound > -80.dbamp, {
-			Pen.width = c[\width];
-			(mod[\hairs] ? []).do { |h|
-				var root = a.x.blend(b.x, h[0]) @ a.y;
-				var len = (a.y - b.y) * (1 + (spread * (h[1] * 2 - 1))) * amp;
-				var col = ev[\startColor].blend(ev[\endColor], h[2]);
-				Pen.strokeColor = col.alpha_(col.alpha * alpha);
-				Pen.moveTo(root);
-				(1..(n - 1)).do { |i|
-					var t = i / (n - 1);
-					var x = 0;
-					modes.do { |k|
-						var kk = k + 2;
-						x = x + (sin((kk * t * pi) + ((phase + h[0]) * 2pi * (k + 1))) * cos(2pi * vibHz * rate * (1 + (k * 0.3)) * (now + h[0])) / kk);
-					};
-					Pen.lineTo(root + ((len * depth * amp * x * t) @ (len * t).neg));
-				};
-				Pen.stroke;
-			};
-		});
-		nil
-	});
-
-	(
-		type: \customVisualEvent,
-		amp: 0,
-		dur: 0.01,
-		viewID: d.port,
-		shape: \purrHair,
-		numPoints: 24,
-		sx: -1, ex: 1,
-		sy: 1, ey: 0.7,
-		startWidth: 2,
-		startColor: Color.white,
-		endColor: Color.red,
-		duration: inf,
-		modulation: (
-			hairs: Array.fill(40, { [1.0.rand, 1.0.rand, 1.0.rand] }),
-			spread: 0.5,
-			modes: 6,
-			depth: 0.15,
-			vibHz: 7,
-			restAlpha: 0.5,
-			amp: 0
-		)
-	).play;
 
 	fork {
 		s.sync;

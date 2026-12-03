@@ -20,19 +20,21 @@ SynthDef(\miniMoog2, {
 	sub = SinOsc.ar(freq * 0.25, 0, amp.linexp(0.0001,1,0.001,4));
     sig = filt * env * amp * 0.5;
 	sig = sig + (sub * env);
-    sig = Pan2.ar(sig, pan);
+    sig = Balance2.ar(sig[0], sig[1], pan);
     Out.ar(0, sig.tanh);
 }).add;
 
-SynthDef(\miniMoog2Chord, { |out = 0, amp = 0, slide = 0.6, breath = 0.4, bright = 1500, gate = 1|
+SynthDef(\miniMoog2Chord, { |out = 0, amp = 0, slide = 0.6, breath = 0.4, bright = 1500, gate = 1, delayLag = 0.1|
 	var freqs = \freqs.kr([220, 277, 330, 415]);
+	var delays = \delays.kr([0, 0, 0, 0]);
 	var f = freqs.lag(slide) * LFNoise2.kr([0.3, 0.37, 0.41, 0.29]).range(0.997, 1.003);
 	var tone = (VarSaw.ar(f, 0, 0.2) * 0.3) + SinOsc.ar(f * 2, 0, 0.1);
 	var air = BPF.ar(PinkNoise.ar(1 ! 4), f, 0.08) * 4;
 	var swell = LFNoise2.kr([0.11, 0.13, 0.17, 0.07]).range(0.5, 1);
 	var env = EnvGen.kr(Env.asr(2, 1, 3), gate, doneAction: 2);
 	var sig = LPF.ar(((tone * (1 - breath.lag(0.2))) + (air * breath.lag(0.2))) * swell, bright.lag(0.3));
-	sig = Splay.ar(sig, 0.6);
+	// sig = Splay.ar(sig, 0.6);
+	sig = DelayC.ar(sig * 0.5, 0.05, (delays.lag(delayLag) * SampleDur.ir).clip(0, 0.05));
 	Out.ar(out, (sig * amp.lag(1.5) * env ).tanh);
 }).add;
 
@@ -79,7 +81,7 @@ SynthDef(\miniMoog2Chord, { |out = 0, amp = 0, slide = 0.6, breath = 0.4, bright
             \sustain, 0.1,
             \release, Pwhite(0.1,2.4),
             \fq, 0.3,
-            \pan, Pseq([-0.3, 0.3], inf),
+            \pan, 0.5,//Pseq([-0.3, 0.3], inf),
 			\func, Pfunc({|e| ~onEvent.(e)}),
 			\args, #[],
 
@@ -155,11 +157,12 @@ SynthDef(\miniMoog2Chord, { |out = 0, amp = 0, slide = 0.6, breath = 0.4, bright
 	var amp = m.accelMassFiltered.lincurve(0, 2 * sens,-20,-1,-1);
 	var atk = m.accelMassFiltered.lincurve(0, 2 * sens,0.1,0.001,-3);
 	var rel = m.accelMassFiltered.lincurve(0, 2 * sens,0.01, 6.0,-1);
-	var ff = m.rrateMassFiltered.linexp(0, 0.4 * sens,60,15000);
-	var chordAmp = m.accelMassFiltered.lincurve(0, 2 * sens, -30, -20, -1);
+	var ff = m.rrateMassFiltered.linexp(0, 0.6 * sens,60,15000);
+	var chordAmp = m.accelMassFiltered.lincurve(0, 2 * sens, -30, -24, -1);
 	var chordBreath = m.accelMassFiltered.linlin(0, 2.4 * sens, 1.0, 8.0);
 	var chordBright = m.rrateMassFiltered.linexp(0, 0.4 * sens, 100, 16000);
 	var octave = (d.sensors.gyroEvent.y / pi.half).lincurve(0.0, 1.0, 3, 6, -1).asInteger;
+	var chordDelays = [100,200,300,400];
 
 	if(amp < 19.neg, {amp = 110.neg});
 	if(chordAmp < 29.neg, { chordAmp = 110.neg });
@@ -173,7 +176,7 @@ SynthDef(\miniMoog2Chord, { |out = 0, amp = 0, slide = 0.6, breath = 0.4, bright
 	Pdef(m.ptn).set(\octave, octave);
 	Pdef(m.ptn).set(\rel, rel);
     Pdef(m.ptn).set(\filterFreq, ff);
-	chord !? { chord.set(\amp, chordAmp.dbamp * vol, \breath, chordBreath, \bright, chordBright) };
+	chord !? { chord.set(\amp, chordAmp.dbamp * vol, \breath, chordBreath, \bright, chordBright, \delays, chordDelays) };
 
 };
 

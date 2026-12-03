@@ -3,24 +3,24 @@ var synth;
 var trig = false;
 var lastTime = 0;
 
-m.accelMassFilteredAttack = 0.99;
-m.accelMassFilteredDecay = 0.03;
+m.accelMassFilteredAttack = 0.1;
+m.accelMassFilteredDecay = 0.1;
 m.rrateMassFilteredAttack = 0.3;
 m.rrateMassFilteredDecay = 0.2;
 m.gyroFilteredAttack = 0.7;
 m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
-SynthDef(\waves22, { |out=0, gate=1, amp = 0.0, lag=1,ff=200|
+SynthDef(\waves22, { |out=0, gate=1, amp = 0.0, lag=3,ff=200|
     var env = EnvGen.ar(Env.asr(4.5,1.0,8 ), gate, doneAction:2);
 
 	var spd = 0.03.rrand(0.09);//MouseY.kr(0.03,0.09);
-	var air = RHPF.ar(PinkNoise.ar(0.1), LFNoise2.ar([1,2]).range(9000,14000));
-	var rum = RLPF.ar(BrownNoise.ar(0.1), LFNoise1.ar([3,5]).range(30,40));
-	var nsa = RHPF.ar(BrownNoise.ar(0.3), ff.lag(lag));
+	var air = RHPF.ar(PinkNoise.ar(0.05), LFNoise2.ar([1,2]).range(9000,14000));
+	var rum = RLPF.ar(BrownNoise.ar(0.05), LFNoise1.ar([3,5]).range(30,40));
+	var nsa = RHPF.ar(BrownNoise.ar(0.1), ff.lagud(lag,lag));
 	var sig = SinOsc.ar(spd, LFCub.ar([0.2,0.1]).range(0,1), nsa);
-  var mix = sig * amp.lag(lag);
-	Out.ar(out, (mix + air + rum) * env);
+  var mix = sig * amp.lagud(1,lag);
+	Out.ar(out, [mix[0] + air[0],mix[1] + air[1], rum + air, mix] * env);
 }).add;
 
 //------------------------------------------------------------
@@ -103,10 +103,10 @@ SynthDef(\waves22, { |out=0, gate=1, amp = 0.0, lag=1,ff=200|
     ),
 	);
 
-  if((TempoClock.beats > (lastTime + 0.6)) and: { (amp * vol) > -80.dbamp },{
-    lastTime = TempoClock.beats;
-    ev.play;
-  });
+//   if((TempoClock.beats > (lastTime + 0.6)) and: { (amp * vol) > -80.dbamp },{
+//     lastTime = TempoClock.beats;
+//     ev.play;
+//   });
 
 
   synth.set(\amp, amp * vol);

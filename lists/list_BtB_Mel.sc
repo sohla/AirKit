@@ -27,12 +27,12 @@
 		// song
 		"melSynth4",
 		"melSynthVoice4",
-		"melSynth5",
+		"melSynth6",
 
 
 		// stillness
 		"piano4",
-		"rain1",
+		"rain4",
 
 		// Concerto No. 1
 		"temp_input11",

@@ -48,7 +48,7 @@ m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
 SynthDef(\nicSynth3Voice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
-    attack=0.004, sustain=0.3, release=0.2, mr=1, moda=0.2, modf=0.1, suba=1.0|
+    attack=0.004, sustain=0.3, release=0.2, mr=1, moda=0.4, modf=0.1, suba=1.0|
 	var env = EnvGen.kr(Env.new([0, 1, 1, 0], [attack, sustain, release]), doneAction: 2);
 	var sig = PlayBuf.ar(2, bufnum,
 		rate: rate * BufRateScale.kr(bufnum) * 1,
@@ -57,9 +57,9 @@ SynthDef(\nicSynth3Voice, {|out=0, bufnum=0, amp=0.2, rate=1, start=0, pan=0,
 		rate: rate * BufRateScale.kr(bufnum) * mr * LFCub.ar(modf, 1, moda,1),
 		startPos: start * BufFrames.kr(bufnum), loop: 0);
 	sig = BRF.ar(sig, 160, 0.98);
-	sig = sig + (sub * suba * 0.5).tanh;
+	sig = sig + (sub * suba * 1).tanh;
 
-	Out.ar(out, Balance2.ar(sig[0], sig[1], pan, amp * env));
+	Out.ar(out, Balance2.ar(sig[0], sig[1], pan, amp * env * 0.5));
 }).add;
 
 SynthDef(\nicSynth3Verb, {
@@ -191,7 +191,7 @@ SynthDef(\nicSynth3Verb, {
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var move = m.accelMassFiltered.lincurve(0, 1.5 * sens, 1, noteSets.wrapAt(m.com.scaleIdx ? 0).size, 1);
-	var amp = m.accelMassFiltered.lincurve(0, 1.5 * sens, -60, -15, -1);
+	var amp = m.accelMassFiltered.lincurve(0, 1.5 * sens, -60, -9, -1);
 	var step = m.gyroXFiltered.fold(-0.5,0.5).linlin(-0.5, 0.5, 0, octaves.size-1).floor;
 	var rel = m.accelMassFiltered.lincurve(0, 3 * sens, 3.1, 0.4, -2);
 

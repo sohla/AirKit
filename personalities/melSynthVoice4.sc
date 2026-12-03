@@ -31,7 +31,6 @@ var voiceNoteSets = [
 	[3,5,7]
 ];
 var voiceNoteOffset = 0;
-var voiceLanes = (voiceNoteSets.flat + voiceNoteOffset).asSet.asArray.sort;
 
 m.accelMassFilteredAttack = 0.9;
 m.accelMassFilteredDecay = 0.9;
@@ -147,14 +146,6 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 }).add;
 
 //------------------------------------------------------------
-~vdef.(\oval, { |ev, c|
-	var n = ev[\numPoints] ? 32;
-	var mod = ev[\modulation] ? ();
-	var aspect = mod[\aspect] ? 1;
-	Array.fill(n, { |i| var a = i / n * 2pi; c[\pos] + Point(cos(a) * c[\size], sin(a) * c[\size] * aspect) })
-});
-
-//------------------------------------------------------------
 ~init = ~init <> {|d|
 
 	var level = {
@@ -180,25 +171,12 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 
 	Pdef(m.ptn,
 		Pbind(
-			\type, \customVisualEvent,
 			\amp, 0,
 			\legato, 0.01,
 			\baseNote, 36,
 			\midinote, Pn(Plazy({ |e| var set = synthNoteSets.wrapAt(m.com.scaleIdx ? 0); Pseq(Array.fill(e[\range] ? 1, { |i| set.wrapAt(i) }) + synthNoteOffset + (e[\baseNote] ? 36), 1) })),
 			\pitch, Pfunc({ |e| bass !? { bass.set(\freq, e[\midinote].midicps) }; 1 }),
 			\audible, Pfunc({ if(level.() > 0.02, 1, { Rest(0) }) }),
-
-			\shape, \circle,
-			\duration, 3.6,
-			\sx, 1.neg + Pfunc({|e| e.octave * 0.02}),
-			\sy, 1.5 - Pfunc({|e| (e[\midinote] - e[\baseNote]).midiratio * 0.75}),
-			\startSize, Pfunc({ level.() * 50 }),
-			\endSize, Pfunc({ level.() * 1.4 }),
-			\ex, Pkey(\sx),
-			\ey, Pkey(\sy),
-			\startWidth, 80,
-			\endWidth, 30,
-			\rotation, pi.half,
 		)
 	);
 	Pdef(m.ptn).play(quant:0.125);
@@ -223,28 +201,6 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 					\rate, Pn(Plazy({ |e| var set = voiceNoteSets.wrapAt(m.com.scaleIdx ? 0); Pseq((Array.fill(e[\range] ? 1, { |i| set.wrapAt(i) }) + voiceNoteOffset).midiratio, 1) })),
 					\baseNote, 72,
 					\freq, Pfunc({ |e| (e[\baseNote] + e[\rate].ratiomidi).midicps }),
-
-
-				\type, \customVisualEvent,
-				\shape, \oval,
-				\lane, Pfunc({ |e| voiceLanes.indexOf(e[\rate].ratiomidi.round.asInteger) ? 0 }),
-				\hue, Pfunc({ |e| e[\lane].linlin(0, voiceLanes.size - 1, 0.0, 0.12) }),
-				\alpha, Pfunc({ |e| (e[\amp] ? 0).linlin(0, 0.5, 0.0, 0.7) }),
-				\sx, 1,
-				\ex, 0,
-				\sy, Pfunc({ |e| e[\lane].linlin(0, voiceLanes.size - 1, 0.8, -0.8) }),
-				\fan, Pseg([0.3, 1.5, 0.3], [5, 5], \sine, inf),
-				\ey, Pfunc({ |e| e[\sy] * e[\fan] }),
-				\rotation, 0.5pi,
-				\startSize, Pfunc({ |e| (e[\amp] ? 0).linlin(0, 1, 5, 10) }),
-				\endSize, Pfunc({ |e| e[\startSize] * 3.3 }),
-				\modulation, Pfunc({ |e| (amp: 0, aspect: e[\freq].cpsmidi.linlin(68, 83, 0.5, 2.0)) }),
-				\startWidth, 20,
-				\endWidth, 1,
-				\fill, true,
-				\duration, 4,
-				\startColor, Pfunc({ |e| Color.hsv(e[\hue], 0.8, 0.95, e[\alpha]) }),
-				\endColor, Pfunc({ |e| Color.hsv(e[\hue], 0.8, 0.95, 0.0) }),
 
 					\args, #[],
 				)
@@ -305,30 +261,28 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 	var drive = m.rrateMassFiltered.linlin(0, 1 * sens, 1, 3);
 	var range = m.accelMassFiltered.lincurve(0, 1 * sens, 1, synthNoteSets.wrapAt(m.com.scaleIdx ? 0).size, -2).asInteger;
 	var octave = m.gyroYFiltered.lincurve(-1.0, 1.0, 0, 4, 0).asInteger;
-	var gain = 0.5;
-	var quadSend = 1;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
+	var gain = 1.0;
+	var quadSend = 0.5;//m.accelMassFiltered.lincurve(0, 7.0 * sens, 0, 1, 5);
 	var quadDecay = 0.89735449685714;
 
 	var voiceDur = m.accelMassFiltered.lincurve(0, 1 * sens,0.4,0.02,-3);
-	var voiceAmp = m.accelMassFiltered.lincurve(0, 2 * sens,0,1,-8);
+	var voiceAmp = m.accelMassFiltered.lincurve(0, 2 * sens,0,1,-7);
 	var voiceRange = m.accelMassFiltered.lincurve(0, 1 * sens,1,voiceNoteSets.wrapAt(m.com.scaleIdx ? 0).size,-2).asInteger;
 	var voiceOctave = m.gyroYFiltered.lincurve(-1.0,1.0,0,4,0).asInteger;
 	var voiceBal = 1;//m.gyroYFiltered.lincurve(-1.0,1.0,1,1,0).asInteger;
 	var voiceAttack = m.accelMassFiltered.lincurve(0, 2 * sens,0.5,0.003,3);
 
 	if(amp < 0.02, {amp = 0});
-	if(voiceAmp < 0.02, {voiceAmp = 0});
+	if(voiceAmp < 0.03, {voiceAmp = 0});
 
 	bass !? { bass.set(\amp, amp * vol * gain, \cutoff, cutoff, \drive, drive) };
 	verbSynth !? { |x| x.set(\quadSend, quadSend) };
 	quadVerb !? { |x| x.set(\decay, quadDecay) };
 
-	Pdef(m.ptn).set(\viewID, d.port);
 	Pdef(m.ptn).set(\dur, dur);
 	Pdef(m.ptn).set(\range, range);
 	Pdef(m.ptn).set(\octave, octave);
 
-	Pdef(voicePtn).set(\viewID, d.port);
 	Pdef(voicePtn).set(\dur, voiceDur);
 	Pdef(voicePtn).set(\amp, voiceAmp * voiceBal * vol);
 	Pdef(voicePtn).set(\range, voiceRange);

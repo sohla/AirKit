@@ -17,7 +17,7 @@ SynthDef(\miniMoog, {
 	osc = Saw.ar([freq, freq * 1.004],1) + SinOsc.ar([freq-1, freq -1 * 1.005] * 1,0,1) + LFTri.ar([freq+1, freq * 1.004],0,1);
     filt = RLPF.ar(osc.tanh, filterFreq, fq).tanh;
     sig = filt * env * amp * 0.5;
-    sig = Pan2.ar(sig, pan);
+    sig = Balance2.ar(sig[0], sig[1], pan);
     Out.ar(0, sig.tanh);
 }).add;
 

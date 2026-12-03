@@ -248,9 +248,9 @@ SynthDef(\multiBeat4Plate, { |in = 0, out = 0, mix = 0.5, predelay = 0.01, room 
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var e = m.accelMassFiltered;
-	var idx = e.lincurve(0, 1.3 * sens, 0, divs.size - 1, 2).round.asInteger.clip(0, divs.size - 1);
+	var idx = e.lincurve(0, 3.3 * sens, 0, divs.size - 1, 2).round.asInteger.clip(0, divs.size - 1);
 	var pal = e.lincurve(0, 2.2 * sens, 1, buffers.size, 1).round.asInteger.clip(1, buffers.size);
-	var amp = e.lincurve(0, 0.6 * sens, -22, -5, -1);
+	var amp = e.lincurve(0, 0.6 * sens, -22, -12, -1);
 	var roll = (d.sensors.gyroEvent.x / pi).fold(-0.5, 0.5).linlin(-0.5, 0.5, 0.75, 1.25);
 	var cutoff = ((d.sensors.gyroEvent.z / pi).fold(-0.5, 0.5) * 2).lincurve(-1.0, 1.0, 64, 128, 1);//tune to pitch!!
 	var dblAmp = e.lincurve(0, 1.4 * sens, -30, -10, -1);

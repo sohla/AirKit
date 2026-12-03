@@ -59,7 +59,7 @@ SynthDef(\holdVoice6L, { |out = 0, freq = 55, amp = 0, drive = 0, atk = 0.4, rel
 	var tone = Saw.ar(f * detune.neg.midiratio) + Saw.ar(f * detune.midiratio);
 	var release = EnvGen.kr(Env.asr(0.01, 1, 2), gate, doneAction: 2);
 	var sig = MoogFF.ar(tone, (f * env.linexp(0, 1, lo, hi)).clip(20, 18000), 1.2);
-	Out.ar(out, Pan2.ar(sig * env * amp * release * 0.3, 0).tanh);
+	Out.ar(out, Pan2.ar(sig * env * amp * release * 0.3, 0).tanh!4);
 }).add;
 
 //------------------------------------------------------------
@@ -92,10 +92,6 @@ SynthDef(\holdVoice6L, { |out = 0, freq = 55, amp = 0, drive = 0, atk = 0.4, rel
 			], group);
 
 			// hold !? { hold.set(\freq, (notes[rt] + 12).midicps) };
-
-			(type: \customVisualEvent, amp: 0, dur: 0.01, viewID: dev.port, shape: \circle,
-				startSize: vel.linlin(0, 1, 20, 160), endSize: vel.linlin(0, 1, 40, 240),
-				startColor: Color.white.alpha_(0.8), endColor: Color.white.alpha_(0), duration: 2.4).play;
 		};
 	}, '/akHit', s.addr);
 	m.com.bgColor = Color.black;
@@ -128,7 +124,7 @@ SynthDef(\holdVoice6L, { |out = 0, freq = 55, amp = 0, drive = 0, atk = 0.4, rel
 	var drive = m.accelMassFiltered.lincurve(0.0, 2.0 * sens, 0.0, 1.0, -1);
 	var rt = (dev.sensors.gyroEvent.y / pi.half).lincurve(-1.0,1.0,0.0,notes.size,0).asInteger.clip(0, notes.size - 1);
 
-	hold !? { hold.set(\freq, (notes[rt]).midicps, \drive, drive, \amp, vol * 1.3, \lo, 0.1, \hi, 8) };
+	hold !? { hold.set(\freq, (notes[rt]).midicps, \drive, drive, \amp, vol * 1, \lo, 0.1, \hi, 8) };
 };
 
 //------------------------------------------------------------

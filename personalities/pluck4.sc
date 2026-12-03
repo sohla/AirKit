@@ -20,7 +20,7 @@ SynthDef(\pluck4, { |out=0, amp=0, pch=30, frq=30, gate=0, backDelay=10, backLag
 	var sig = Impulse.ar(pch.linlin(30,300,1,30));
 	var dly = Decay.ar(sig, 0.01, BrownNoise.ar(0.1));
 	var plk = Pluck.ar(WhiteNoise.ar, sig, frq.reciprocal, frq.reciprocal, 8, 0.9, 0.7);
-	var ton = SinOsc.ar([1,1.03] * pch,0,((plk*1)+(dly*0.1))*2);
+	var ton = SinOsc.ar([1,1.03] * pch,0,((plk*1)+(dly*0.1)));
 	var mix = ton+(dly*0.01) * amp.lag(0.2) * env;
 	Out.ar(out, mix);
 	Out.ar(out + 2, DelayC.ar(mix.reverse, 0.05, backDelay.lag(backLag) * SampleDur.ir));
@@ -106,23 +106,23 @@ SynthDef(\pluck4, { |out=0, amp=0, pch=30, frq=30, gate=0, backDelay=10, backLag
 		[a, b.x @ a.y, b, a.x @ b.y]
 	});
 
-	(
-		type: \customVisualEvent,
-		amp: 0,
-		dur: 0.01,
-		viewID: d.port,
-		shape: \halfField,
-		fill: true,
-		closed: true,
-		sx: 0, sy: 1,
-		ex: 1, ey: -1,
-		startWidth: 1,
-		endWidth: 1,
-		startColor: Color.red,
-		endColor: Color.red,
-		duration: inf,
-		modulation: (amp: 0)
-	).play;
+	// (
+	// 	type: \customVisualEvent,
+	// 	amp: 0,
+	// 	dur: 0.01,
+	// 	viewID: d.port,
+	// 	shape: \halfField,
+	// 	fill: true,
+	// 	closed: true,
+	// 	sx: 0, sy: 1,
+	// 	ex: 1, ey: -1,
+	// 	startWidth: 1,
+	// 	endWidth: 1,
+	// 	startColor: Color.red,
+	// 	endColor: Color.red,
+	// 	duration: inf,
+	// 	modulation: (amp: 0)
+	// ).play;
 
 	// Fired once and held. The anchors are normalised, so the band fits
 	// whatever canvas it lands on - overlay, HDMI or a grid column.
@@ -157,7 +157,7 @@ SynthDef(\pluck4, { |out=0, amp=0, pch=30, frq=30, gate=0, backDelay=10, backLag
 	).play;
 
 	synth = Synth(\pluck4, [\frq, 140.rrand(80), \gate, 1]);
-	m.com.bgColor = Color.black;
+	m.com.bgColor = Color.white;
 };
 
 //------------------------------------------------------------
@@ -172,7 +172,7 @@ SynthDef(\pluck4, { |out=0, amp=0, pch=30, frq=30, gate=0, backDelay=10, backLag
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var amp = m.accelMassFiltered.linlin(0,2.5 * sens,0.03,1);
 
-	var pch = 30 + ((m.accelMass * 350) * sens.linlin(0.0,1.0,1,0.0));
+	var pch = 30 + ((m.accelMass * 200) * sens.linlin(0.0,1.0,1,0.0));
 	// var frq= 110 + ((m.accelMassFiltered * 100) * sens.linlin(0.0,1.0,1,0.0));
 	var frq= 30 + m.accelMassFiltered.linlin(0,2.5 * sens,0.0,300,-2	);
 	var backDelay = 10;
