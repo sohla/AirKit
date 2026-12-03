@@ -17,7 +17,7 @@ m.gyroFilteredDecay = 0.7;
 
 //------------------------------------------------------------
 
-SynthDef(\nicMouth1Grain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
+SynthDef(\nicMouth1Grain, {|bufnum=0, out=0, amp=0.0, rate=1, start=0, pan=0, freq=440,
     attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200, pos=0, posLag=0.1, stereoQuadSpread=0.125|
 
 	var lr = rate * BufRateScale.kr(bufnum) * (freq/440.0);
@@ -38,7 +38,7 @@ SynthDef(\nicMouth1Grain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, fr
     Out.ar(out, PanAz.ar(4, sig, pos.lag(posLag) + (stereoQuadSpread * [-1, 1])).sum);
 }).add;
 
-SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.5, rate=1, start=0, pan=0, freq=440,
+SynthDef(\nicMouthGrain, {|bufnum=0, out=0, amp=0.0, rate=1, start=0, pan=0, freq=440,
     attack=0.01, decay=0.1, sustain=0.8, release=5.2, gate=1,cutoff=20000, rq=1, rezf=200|
 
 	var lr = rate * BufRateScale.kr(bufnum) * (freq/440.0);

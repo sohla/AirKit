@@ -256,7 +256,7 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 	var sens = d.params.sensitivity.lincurve(0.0, 1.0, 0.9, 0.1, 0);
 	var vol = d.params.volume.lincurve(0.0, 1.0, 0.0, 1.0, 1);
 	var dur = m.accelMassFiltered.lincurve(0, 2 * sens, 0.9, 0.15, -3);
-	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, 0, 0.5, -4);
+	var amp = m.accelMassFiltered.lincurve(0, 2 * sens, 0, 0.8, -4);
 	var cutoff = m.accelMassFiltered.linexp(0, 2 * sens, 120, 1800);
 	var drive = m.rrateMassFiltered.linlin(0, 1 * sens, 1, 3);
 	var range = m.accelMassFiltered.lincurve(0, 1 * sens, 1, synthNoteSets.wrapAt(m.com.scaleIdx ? 0).size, -2).asInteger;
@@ -266,7 +266,7 @@ SynthDef(\melSynthVoice4VoiceVerb, {|in=0, out=0, gate=1, release=2|
 	var quadDecay = 0.89735449685714;
 
 	var voiceDur = m.accelMassFiltered.lincurve(0, 1 * sens,0.4,0.02,-3);
-	var voiceAmp = m.accelMassFiltered.lincurve(0, 2 * sens,0,1,-7);
+	var voiceAmp = m.accelMassFiltered.lincurve(0, 2 * sens,0,2,-7);
 	var voiceRange = m.accelMassFiltered.lincurve(0, 1 * sens,1,voiceNoteSets.wrapAt(m.com.scaleIdx ? 0).size,-2).asInteger;
 	var voiceOctave = m.gyroYFiltered.lincurve(-1.0,1.0,0,4,0).asInteger;
 	var voiceBal = 1;//m.gyroYFiltered.lincurve(-1.0,1.0,1,1,0).asInteger;

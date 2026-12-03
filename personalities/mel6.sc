@@ -94,7 +94,7 @@ SynthDef(\sub, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0.
 	var stereoQuadSpread = 0.25 * 0.25;
 	var subRate = m.gyroYFiltered.lincurve(-1.0, 1.0, 0.01, 7.0, 0);
 	var subDepth = m.accelMassFiltered.lincurve(0, 2.5 * sens, 0.3, 10,-3);
-	var subFreq =  m.gyroYFiltered.lincurve(-1.0,1.0, 28.midicps, 32.midicps,0);
+	var subFreq =  m.gyroYFiltered.lincurve(-1.0,1.0, 22.midicps, 32.midicps,0);
 
 	if(amp < 0.01, {amp = 0});
 
@@ -104,7 +104,7 @@ SynthDef(\sub, { |out = 0, gate = 1, freq = 111, amp = 0.4, pan = 0, attack = 0.
 	synth.set(\pos, pos, \stereoQuadSpread, stereoQuadSpread);
 	// synth.set(\out, sp);
 
-	sub.set(\amp, 0.4 * vol * amp);
+	sub.set(\amp, 1 * vol * amp);
 	sub.set(\freq, subFreq);
 	sub.set(\moveRate, subRate);
 	sub.set(\move, subDepth);
