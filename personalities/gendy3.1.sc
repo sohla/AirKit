@@ -167,6 +167,7 @@ SynthDef(\gendyDrone, { |out = 0, amp = 0.0, gate = 1,
 
 	synth = Synth(\gendyDroneOld, [\gate, 1, \amp, 0, \freq, droneNotes[0].midicps]);
 	m.com.bgColor = Color.white;
+	m.com.bgWidth = 0.65;
 };
 
 //------------------------------------------------------------

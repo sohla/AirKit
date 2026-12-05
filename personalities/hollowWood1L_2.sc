@@ -111,14 +111,14 @@ SynthDef(\hollowWoodL2, { |out = 0, freq = 220, amp = 0.3, vel = 1.0,
 
 	var filter = RLPF.ar(plk + bod, filtf, 0.9);
 
-	var sig = (filter * 0.5) * vel;
+	var sig = (filter * 0.3) * vel;
 	var env = EnvGen.kr(Env.cutoff(rel, 1, \sin), gate, doneAction: 2);
 
 	// sig = sig + DelayL.ar(sig, 0.3, 0.3, 0.5);
 
 	DetectSilence.ar(sig, 0.0001, 0.2, doneAction: 2);
 
-	Out.ar(out, Pan2.ar(sig * env * amp, pan).tanh);
+	Out.ar(out, Pan2.ar(sig * env * amp * 0.4, pan).tanh!4);
 }).add;
 
 //------------------------------------------------------------

@@ -50,7 +50,7 @@ SynthDef(\miniMoogVoice6L, {
 	sub = SinOsc.ar(freq * 0.5, 0.0, 2);
     sig = (filt + sub) * env * amp * 0.5;
     sig = Pan2.ar(sig, pan);
-    Out.ar(0, sig.tanh);
+    Out.ar(0, sig.tanh!4 * 0.3);
 }).add;
 
 SynthDef(\holdVoice6L, { |out = 0, freq = 55, amp = 0, drive = 0, atk = 0.4, rel = 3, slide = 0.3, detune = 0.08, lo = 1, hi = 8, gate = 1|

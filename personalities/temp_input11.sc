@@ -30,7 +30,7 @@ var padBase = 72 + 4;
 // and a long pool played 3 long only ever sounds 3 of its notes per hit.
 var beat = 1;
 var subdiv = 2;
-var subdivLen = 2;
+var subdivLen = 1;
 
 // Motion values owned by ~next. The OSCdef and the sequence routine read
 // them rather than computing anything themselves.
@@ -322,6 +322,7 @@ SynthDef(\mellowPad11, { |out = 0, spread = 1, numChans = 2, freq = 130, amp = 0
 	if (pad.notNil) {
 		pad.set(
 			\freq, (padBase + notes.wrapAt(idxNow) - 12).midicps,
+			\pan, 0,
 			\amp, padAmpNow,
 			\cutoff, cutoffNow,
 			\blend, blendNow

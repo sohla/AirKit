@@ -58,7 +58,8 @@ SynthDef(\hollowWoodTriggerR2, { |ratio = 3.0, floorDb = -68,
 
 SynthDef(\hollowWoodR2, { |out = 0, freq = 220, amp = 0.3, vel = 1.0,
 	decay = 1.5, coef = 0.3, body = 0.6, tone = 4000,
-	gate = 1, rel = 1.5, pan = 0, lfoA=1, lfoF=7|
+	gate = 1, rel = 1.5, pan = 0, lfoA=1, lfoF=7,
+	compThresh = 0.25, compRatio = 4, compAttack = 0.003, compRelease = 0.15, compGain = 1|
 
 	var fire = Impulse.ar(0);
 	var exc  = LPF.ar(WhiteNoise.ar(1), (tone * vel).clip(200, 18000));
@@ -81,6 +82,8 @@ SynthDef(\hollowWoodR2, { |out = 0, freq = 220, amp = 0.3, vel = 1.0,
 	// sig = sig + DelayL.ar(sig, 0.5, 0.5, 0.5);
 
 	DetectSilence.ar(sig, 0.0001, 0.2, doneAction: 2);
+
+	sig = Compander.ar(sig, sig, compThresh, 1, compRatio.reciprocal, compAttack, compRelease) * compGain;
 
 	Out.ar(out, Pan2.ar(sig * env * amp, pan).tanh);
 }).add;
@@ -191,7 +194,12 @@ SynthDef(\hollowWoodChordR2, { |out = 0, amp = 0, drive = 0, atk = 0.4, rel = 3,
 				\lfoA, ang * 0.1,
 				\lfoF, 7,
 				\rel, ang * 5,
-				\pan, (dev.sensors.gyroEvent.z / pi).clip(-1, 1) * 0.5
+				\pan, (dev.sensors.gyroEvent.z / pi).clip(-1, 1) * 0.5,
+				\compThresh, 0.25,
+				\compRatio, 4,
+				\compAttack, 0.003,
+				\compRelease, 0.15,
+				\compGain, 1
 			], group);
 
 			if(ang > 0.02, {
@@ -311,7 +319,7 @@ SynthDef(\hollowWoodChordR2, { |out = 0, amp = 0, drive = 0, atk = 0.4, rel = 3,
 		steadiness = steadiness * 0.995;
 	});
 
-	chord !? { chord.set(\freqs, chords.wrapAt(m.com.chordIndex ? 0).wrapExtend(4).midicps, \drive, drive, \amp, vol * 0.5) };
+	chord !? { chord.set(\freqs, chords.wrapAt(m.com.chordIndex ? 0).wrapExtend(4).midicps, \drive, drive, \amp, vol * 0.3) };
 };
 
 //------------------------------------------------------------

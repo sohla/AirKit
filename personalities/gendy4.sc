@@ -130,6 +130,7 @@ SynthDef(\gendy4Drone, { |out = 0, amp = 0.0, gate = 1,
 
 	synth = Synth(\gendy4Drone, [\gate, 1, \amp, 0]);
 	m.com.bgColor = Color.white;
+	m.com.bgWidth = 0.65;
 };
 
 //------------------------------------------------------------

@@ -33,7 +33,7 @@ m.gyroFilteredDecay = 0.4;
 SynthDef(\melSynth6Bass, {|out=0, freq=65, amp=0, cutoff=300, drive=1, glide=0.02, gate=1|
 	var env = EnvGen.kr(Env.asr(0.3, 1, 2), gate, doneAction: 2);
 	var f = freq.lag(glide);
-	var osc = Mix([Saw.ar(f * [1, 1.009], 0.35).sum, SinOsc.ar(f * 0.5, 0, 1), Pulse.ar(f * [1.003,1], 0.3, 0.15)]);
+	var osc = Mix([Saw.ar(f * [1, 1.009], 0.35).sum, SinOsc.ar(f * 0.5, 0, 0.4), Pulse.ar(f * [1.003,1], 0.3, 0.15)]);
 	var sig = RLPF.ar(osc, cutoff.lag(0.1).clip(40, 4000), 0.6);
 	sig = LeakDC.ar((sig * drive).tanh);
 	Out.ar(out, Pan2.ar(sig, 0, amp.lag(0.1) * env));

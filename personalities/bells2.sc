@@ -176,6 +176,7 @@ SynthDef(\bambooComplex, {
 		};
 	});
 	m.com.bgColor = Color.white;
+	m.com.bgWidth = 0.65;
 };
 
 ~deinit = ~deinit <> {

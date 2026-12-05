@@ -287,6 +287,7 @@ SynthDef(\sheet2, { |out, frq=111, gate=0, amp = 0, pchx=0, ffreq=1111|
 	Pdef(m.ptn).play(quant:0.1);
 	synth = Synth(\sheet2, [\frq, 12.midicps, \gate, 1]);
 	m.com.bgColor = Color.white;
+	m.com.bgWidth = 0.65;
 };
 
 //------------------------------------------------------------

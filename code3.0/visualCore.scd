@@ -53,6 +53,12 @@ var drawCanvas = { |name, view|
 		var now = thisThread.seconds;
 		var mx = view.bounds.width / 2.0;
 		var my = view.bounds.height / 2.0;
+		var groundWidth = core.groundWidth;
+
+		if(groundWidth < 1, {
+			Pen.fillColor = core.ground;
+			Pen.fillRect(Rect(mx * (1 - groundWidth), 0, view.bounds.width * groundWidth, view.bounds.height));
+		});
 
 		if(core.dbgOn == true, {
 			core.dbgCount = (core.dbgCount ? 0) + 1;
@@ -280,8 +286,19 @@ core.ground = { |self|
 	(core.com !? { core.com[\bgColor] }) ? Color.black
 };
 
+// m.com.bgWidth, 0-1 : how much of the canvas width the ground covers,
+// centred. Below 1 the view is black and drawCanvas paints the ground strip.
+// Shared and sticky like bgColor.
+core.groundWidth = { |self|
+	((core.com !? { core.com[\bgWidth] }) ? 1).clip(0, 1)
+};
+
+core.viewGround = { |self|
+	if(core.groundWidth < 1, { Color.black }, { core.ground })
+};
+
 core.makeCanvas = { |self, name, frameRate = 60, action|
-	var ground = core.ground;
+	var ground = core.viewGround;
 	var view = UserView()
 		.animate_(true)
 		.frameRate_(frameRate)
@@ -472,7 +489,7 @@ core.startCull = { |self|
 		core.cullRout = Routine {
 			loop {
 				var now = thisThread.seconds;
-				var ground = core.ground;
+				var ground = core.viewGround;
 				// iterate a snapshot - makeCanvas may insert keys
 				core.canvases.values.do { |c|
 					c[\events] = c[\events].select { |e|

@@ -158,6 +158,7 @@ SynthDef(\pluck4, { |out=0, amp=0, pch=30, frq=30, gate=0, backDelay=10, backLag
 
 	synth = Synth(\pluck4, [\frq, 140.rrand(80), \gate, 1]);
 	m.com.bgColor = Color.white;
+	m.com.bgWidth = 0.65;
 };
 
 //------------------------------------------------------------
